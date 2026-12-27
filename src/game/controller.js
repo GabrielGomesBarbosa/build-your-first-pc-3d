@@ -399,15 +399,59 @@ export function createController({
     ui.el.main.classList.remove('hidden');
     ui.el.explode.classList.remove('hidden');
     ui.setMainButton('↺ Build again', false);
-    ui.setHint('🔍 Click any part to inspect it again. Try 💥 Explode to see how it all fits together!');
+    ui.setHint('🔍 Click any part to inspect, swap models, or remove/reinstall it. Try 💥 Explode too!');
     flyCam(...OVERVIEW_CAM, 1200);
-    ui.renderCard('case', { kicker: 'Explore mode' });
+    showPartInfo('case');
     ui.renderList(stepIndex, state);
     ui.setProgress(BUILD_STEPS.length, state);
   }
 
+  async function toggleRemovePart(id) {
+    const part = parts[id];
+    if (!part) return;
+    if (part.installed) {
+      part.installed = false;
+      sfx.whoosh();
+      const from = part.group.position.clone();
+      const to = from.clone().add(new V3(0, 1.4, 0));
+      await tween(420, (k) => part.group.position.lerpVectors(from, to, k), ease.outCubic);
+      part.group.visible = false;
+      part.group.position.copy(part.pos);
+      ui.toast(`📤 ${PARTS_INFO[id].name} removed`);
+    } else {
+      part.group.visible = true;
+      await flyIn(part.group, part.pos, 0.9);
+      sfx.click();
+      particles.snapFX(part.pos);
+      await bounce(part.group, part.pos);
+      part.installed = true;
+      ui.toast(`📥 ${PARTS_INFO[id].name} reinstalled!`);
+    }
+    showPartInfo(id);
+  }
+
   function showPartInfo(id) {
-    ui.renderCard(id, { kicker: 'Explore mode', done: id !== 'case' });
+    const actions = [];
+    if (openPartPicker && (id === 'case' || id === 'mb' || id === 'cpu' || id === 'cooler' || id === 'ram' || id === 'ssd' || id === 'gpu' || id === 'psu' || id === 'cables')) {
+      actions.push({
+        label: '🔄 Swap model',
+        onClick: () => openPartPicker(id, () => showPartInfo(id)),
+      });
+    }
+    if (id !== 'case' && parts[id] && id !== 'cables') {
+      const isInstalled = parts[id].installed;
+      actions.push({
+        label: isInstalled ? '📤 Remove' : '📥 Reinstall',
+        danger: isInstalled,
+        onClick: () => toggleRemovePart(id),
+      });
+    }
+
+    ui.renderCard(id, {
+      kicker: 'Explore mode',
+      done: id !== 'case' && parts[id]?.installed,
+      actions,
+    });
     if (highlight) scene.remove(highlight);
     highlight = new THREE.BoxHelper(id === 'case' ? caseGroup : parts[id].group, 0x00e5ff);
     scene.add(highlight);

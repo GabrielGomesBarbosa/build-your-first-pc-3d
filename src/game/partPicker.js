@@ -33,7 +33,7 @@ export function createPartPicker({ getPreviewSource, getCustomPreview, onConfirm
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 0.94;
     canvasHost.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
@@ -48,12 +48,12 @@ export function createPartPicker({ getPreviewSource, getCustomPreview, onConfirm
     controls.minDistance = 0.6;
     controls.maxDistance = 12;
 
-    // Studio showroom 3-point lighting
-    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x262b38, 0.65));
-    const key = new THREE.DirectionalLight(0xffffff, 1.8);
-    key.position.set(4, 7, 5);
+    // Balanced studio showroom 3-point lighting (preserves off-white texture depth)
+    scene.add(new THREE.HemisphereLight(0xeef4ff, 0x1e2430, 0.52));
+    const key = new THREE.DirectionalLight(0xffffff, 1.25);
+    key.position.set(4.5, 6.5, 5.5);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x7dd3fc, 0.9);
+    const rim = new THREE.DirectionalLight(0x7dd3fc, 0.85);
     rim.position.set(-5, 3, -4);
     scene.add(rim);
 

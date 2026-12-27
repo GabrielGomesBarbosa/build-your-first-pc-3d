@@ -34,8 +34,16 @@ export function createUI() {
     </div>`;
   }
 
-  function renderCard(id, { kicker = '', done = false } = {}) {
+  function renderCard(id, { kicker = '', done = false, actions = [] } = {}) {
     const info = PARTS_INFO[id];
+    const actionsHtml = actions.length
+      ? `<div class="explore-actions">${actions
+          .map(
+            (a, i) =>
+              `<button type="button" class="explore-btn${a.danger ? ' danger' : ''}" data-act="${i}">${a.label}</button>`
+          )
+          .join('')}</div>`
+      : '';
     el.card.innerHTML = `
       <div class="card-header">
         <div class="card-icon">${info.icon}</div>
@@ -46,11 +54,16 @@ export function createUI() {
         ${done ? '<span class="done-pill">✓ Done</span>' : ''}
       </div>
       <p class="card-summary">${info.one}</p>
+      ${actionsHtml}
       ${section('💡', 'Think of it like…', info.like)}
       ${section('⚙️', 'What it actually does', `<ul>${info.does.map((d) => `<li>${d}</li>`).join('')}</ul>`)}
       ${section('🧩', id === 'case' ? 'Why it matters' : 'Why it goes in now', info.why)}
       ${section('⭐', 'Good to know', info.tip)}
     `;
+    actions.forEach((a, i) => {
+      const btn = el.card.querySelector(`[data-act="${i}"]`);
+      if (btn && a.onClick) btn.onclick = a.onClick;
+    });
     el.card.classList.remove('hidden');
     el.card.scrollTop = 0;
   }

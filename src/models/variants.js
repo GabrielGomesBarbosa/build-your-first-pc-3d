@@ -1,4 +1,10 @@
-import { createCPUUndersideTextures, createLabelTexture, createPSULabelTexture } from '../materials/textures.js';
+import {
+  createBrushedMetalTextures,
+  createCPUUndersideTextures,
+  createLabelTexture,
+  createPowderCoatTextures,
+  createPSULabelTexture,
+} from '../materials/textures.js';
 import { box, cyl, instBoxes, labelPlane } from './primitives.js';
 
 /**
@@ -39,15 +45,43 @@ export function applyRealGeometryVariant(category, group, item) {
   // --- CASE: Glacier Panoramic White vs Airflow Black ---
   if (category === 'case') {
     const isWhite = item.id === 'case-glacier-white';
-    // Build fresh solid painted materials so white NEVER multiplies against dark powder-coat texture
+    // Real procedural powder-coat & brushed anodized aluminum PBR textures (never blown-out flat white!)
+    const whiteWallTex = isWhite
+      ? getCachedTex('case-white-wall-pbr', () => createPowderCoatTextures({ baseHex: '#c8d1de', seed: 31 }))
+      : null;
+    const whiteFloorTex = isWhite
+      ? getCachedTex('case-white-floor-pbr', () => createPowderCoatTextures({ baseHex: '#aeb8c7', seed: 32 }))
+      : null;
+    const whiteRailTex = isWhite
+      ? getCachedTex('case-white-rail-pbr', () => createBrushedMetalTextures({ baseHex: '#8d98ab', contrast: 24, seed: 33 }))
+      : null;
+
     const wallMat = isWhite
-      ? new THREE.MeshStandardMaterial({ color: 0xeaf0f7, roughness: 0.42, metalness: 0.14 })
+      ? new THREE.MeshStandardMaterial({
+          map: whiteWallTex.map,
+          bumpMap: whiteWallTex.bumpMap,
+          bumpScale: 0.012,
+          roughness: 0.62,
+          metalness: 0.16,
+        })
       : null;
     const floorMat = isWhite
-      ? new THREE.MeshStandardMaterial({ color: 0xd9e1ec, roughness: 0.5, metalness: 0.12 })
+      ? new THREE.MeshStandardMaterial({
+          map: whiteFloorTex.map,
+          bumpMap: whiteFloorTex.bumpMap,
+          bumpScale: 0.014,
+          roughness: 0.72,
+          metalness: 0.18,
+        })
       : null;
     const trimMat = isWhite
-      ? new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.72 })
+      ? new THREE.MeshStandardMaterial({
+          map: whiteRailTex.map,
+          bumpMap: whiteRailTex.bumpMap,
+          bumpScale: 0.008,
+          roughness: 0.34,
+          metalness: 0.72,
+        })
       : null;
 
     group.traverse((o) => {

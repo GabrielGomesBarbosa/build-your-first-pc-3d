@@ -511,12 +511,12 @@ body {
 }
 
 .picker-modal {
-  width: min(760px, 96vw);
-  max-height: 92vh;
-  padding: 18px;
+  width: min(1180px, 95vw);
+  height: min(740px, 86vh);
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .picker-head {
@@ -524,15 +524,16 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .picker-title {
-  font-size: 19px;
-  font-weight: 650;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .picker-sub {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 12.5px;
   color: var(--muted-foreground);
 }
@@ -550,14 +551,23 @@ body {
   color: var(--foreground);
 }
 
+.picker-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+}
+
 .picker-stage {
   position: relative;
   width: 100%;
-  height: min(46vh, 360px);
-  border-radius: 14px;
+  height: 100%;
+  min-height: 280px;
+  border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--border);
-  background: radial-gradient(ellipse at 50% 40%, #2a3348 0%, #151a26 65%, #0b0e15 100%);
+  background: radial-gradient(ellipse at 50% 45%, #232b3d 0%, #121722 68%, #090c12 100%);
   cursor: grab;
 }
 
@@ -565,26 +575,47 @@ body {
   cursor: grabbing;
 }
 
-.picker-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+.picker-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   gap: 10px;
+}
+
+.picker-side-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+
+.picker-options {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
 }
 
 .picker-option {
   text-align: left;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: rgba(14, 17, 24, 0.85);
   color: var(--foreground);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
 }
 
 .picker-option:hover {
   border-color: var(--accent);
-  transform: translateY(-1px);
+  transform: translateX(2px);
 }
 
 .picker-option.active {
@@ -603,27 +634,76 @@ body {
 
 .picker-opt-name {
   margin-top: 3px;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 650;
 }
 
 .picker-opt-specs {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 12px;
   color: var(--muted-foreground);
+  line-height: 1.35;
 }
 
 .picker-foot {
   display: flex;
-  justify-content: flex-end;
+  flex-shrink: 0;
+  padding-top: 4px;
 }
 
 .picker-confirm {
-  height: 42px;
+  width: 100%;
+  height: 44px;
   padding: 0 24px;
   border-radius: 999px;
   font-size: 14px;
   font-weight: 650;
+}
+
+/* Explore mode Reverse Build action buttons inside info card */
+.explore-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.explore-btn {
+  flex: 1;
+  min-width: 120px;
+  appearance: none;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.85);
+  color: var(--foreground);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.explore-btn:hover {
+  border-color: var(--accent);
+  background: rgba(0, 229, 255, 0.12);
+}
+
+.explore-btn.danger:hover {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.15);
+}
+
+@media (max-width: 840px) {
+  .picker-modal {
+    height: 92vh;
+  }
+  .picker-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(220px, 1fr) auto;
+  }
+  .picker-options {
+    max-height: 210px;
+  }
 }
 
 .hidden {
