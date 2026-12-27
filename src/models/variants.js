@@ -201,10 +201,24 @@ export function applyRealGeometryVariant(category, group, item) {
       const fins = [];
       for (let y = 0.38; y <= 1.29; y += 0.032) fins.push([-0.54, y, 0]);
       ex.add(instBoxes(0.42, 0.01, 1.0, finMat, fins));
-      // Second tower copper heat pipes
-      [-0.15, -0.05, 0.05, 0.15].forEach((z) => {
-        ex.add(cyl(0.022, 1.32, copperMat, -0.54, 0.71, z, 'y', 12));
-        ex.add(cyl(0.026, 0.022, whiteMat, -0.54, 1.375, z, 'y', 12));
+      // Second tower copper heat pipes routed from the CPU base cleanly around the mounting bar and OVER the VRM heatsink
+      [-0.16, -0.095, 0.095, 0.16].forEach((zBase, i) => {
+        const zTower = [-0.15, -0.05, 0.05, 0.15][i];
+        const pipeCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.05, 0.085, zBase),
+          new THREE.Vector3(-0.14, 0.155, zBase),
+          new THREE.Vector3(-0.42, 0.30, zTower),
+          new THREE.Vector3(-0.54, 0.44, zTower),
+          new THREE.Vector3(-0.54, 1.37, zTower),
+        ]);
+        const pipe = new THREE.Mesh(
+          new THREE.TubeGeometry(pipeCurve, 32, 0.021, 12, false),
+          copperMat
+        );
+        pipe.castShadow = true;
+        pipe.receiveShadow = true;
+        ex.add(pipe);
+        ex.add(cyl(0.026, 0.022, whiteMat, -0.54, 1.375, zTower, 'y', 12));
       });
       // White dual-tower top cover plates
       ex.add(box(0.46, 0.055, 1.04, whiteMat, -0.54, 1.34, 0, 0.015));
