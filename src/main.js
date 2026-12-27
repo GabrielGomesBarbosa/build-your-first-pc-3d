@@ -10,6 +10,7 @@ import { buildCooler, buildCPU, buildPaste, buildSyringe } from './models/cpuAnd
 import { buildGPU } from './models/gpu.js';
 import { buildRAM, buildSSD } from './models/memoryAndStorage.js';
 import { buildMotherboard } from './models/motherboard.js';
+import { buildMsiB550 } from './models/msiB550.js';
 import { buildPeripherals } from './models/peripherals.js';
 import { buildPSU } from './models/psu.js';
 import { buildWorkbench } from './models/workbench.js';
@@ -46,7 +47,16 @@ function registerPart(id, group, pos, explode) {
   parts[id] = { id, group, pos, explode, installed: false };
 }
 
-registerPart('mb', buildMotherboard(buildDeps), MBP.clone(), new V3(0, 0, 0));
+const b760Mb = buildMotherboard(buildDeps);
+const msiB550Mb = buildMsiB550(buildDeps);
+msiB550Mb.visible = false;
+const mbContainer = new THREE.Group();
+mbContainer.add(b760Mb, msiB550Mb);
+mbContainer.userData.socketLever = b760Mb.userData.socketLever;
+mbContainer.userData.socketFrame = b760Mb.userData.socketFrame;
+mbContainer.userData.ramClips = b760Mb.userData.ramClips;
+
+registerPart('mb', mbContainer, MBP.clone(), new V3(0, 0, 0));
 registerPart('cpu', buildCPU(buildDeps), toWorld(0.05, 0.06, -0.75), new V3(0, 0.9, 0));
 registerPart('paste', buildPaste(buildDeps), toWorld(0.05, 0.12, -0.75), new V3(0, 1.35, 0));
 registerPart('cooler', buildCooler(buildDeps), toWorld(0.05, 0.12, -0.75), new V3(0, 2.2, 0));
@@ -62,9 +72,30 @@ const syringe = buildSyringe(buildDeps);
 const chosenVariants = {};
 
 const partPicker = createPartPicker({
-  getPreviewSource: (category) => (category === 'case' ? caseGroup : parts[category]?.group || null),
+  getPreviewSource: (category) => {
+    if (category === 'case') return caseGroup;
+    if (category === 'mb') return b760Mb;
+    return parts[category]?.group || null;
+  },
+  getCustomPreview: (category, item) => {
+    if (category === 'mb' && item.customModel === 'msi-b550') {
+      return buildMsiB550(buildDeps);
+    }
+    return null;
+  },
   onConfirm: (category, item) => {
     chosenVariants[category] = item.id;
+    if (category === 'mb') {
+      const isMsi = item.customModel === 'msi-b550';
+      b760Mb.visible = !isMsi;
+      msiB550Mb.visible = isMsi;
+      if (isMsi) {
+        ui.toast('ℹ️ MSI B550 (AM4) selected — showcase model!');
+      } else {
+        applyVariantToPart('mb', b760Mb, item);
+      }
+      return;
+    }
     const target = category === 'case' ? caseGroup : parts[category]?.group;
     applyVariantToPart(category, target, item);
     if (category === 'case') {

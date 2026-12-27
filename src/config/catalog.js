@@ -57,6 +57,21 @@ export const PARTS_CATALOG = {
       modelType: 'procedural',
       glbPath: null,
     },
+    {
+      id: 'mb-msi-b550-wifi6e',
+      category: 'mb',
+      brand: 'MSI',
+      name: 'B550 GAMING WIFI6E',
+      specs: 'AM4 · DDR4 · ATX · Showcase Model',
+      socket: 'AM4',
+      ramType: 'DDR4',
+      formFactor: 'ATX',
+      tdp: 26,
+      customModel: 'msi-b550',
+      finish: { pcb: 0x15171b, heatsink: 0x1d2026, slot: 0x111317 },
+      modelType: 'procedural',
+      glbPath: null,
+    },
   ],
   cpu: [
     {

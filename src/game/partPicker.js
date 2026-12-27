@@ -7,7 +7,7 @@ import { applyVariantToPart, cloneWithUniqueMaterials } from '../materials/apply
  * Lets the player rotate 360°, zoom, compare 2 distinct models for each category,
  * and confirm their choice before installing it on the workbench PC.
  */
-export function createPartPicker({ getPreviewSource, onConfirm }) {
+export function createPartPicker({ getPreviewSource, getCustomPreview, onConfirm }) {
   const overlay = document.getElementById('pickerOverlay');
   const canvasHost = document.getElementById('pickerStage');
   const titleEl = document.getElementById('pickerTitle');
@@ -108,28 +108,39 @@ export function createPartPicker({ getPreviewSource, onConfirm }) {
       previewObj = null;
     }
 
-    const src = getPreviewSource(category);
-    if (!src) return;
-
     const wrapper = new THREE.Group();
-    const clone = cloneWithUniqueMaterials(src);
-    clone.position.set(0, 0, 0);
-    clone.rotation.set(0, 0, 0);
-    clone.scale.setScalar(1);
-    clone.visible = true;
+    const customMesh = item?.customModel && getCustomPreview ? getCustomPreview(category, item) : null;
 
-    // Make cables visible instantly when previewing the cable bundle in the showroom
-    if (category === 'cables') {
-      clone.traverse((o) => {
-        if (o.isMesh && o.geometry?.index) {
-          o.geometry.setDrawRange(0, o.geometry.index.count);
-        }
-        o.visible = true;
-      });
+    if (customMesh) {
+      customMesh.position.set(0, 0, 0);
+      customMesh.rotation.set(0, 0, 0);
+      customMesh.scale.setScalar(1);
+      customMesh.visible = true;
+      wrapper.add(customMesh);
+    } else {
+      const src = getPreviewSource(category);
+      if (!src) return;
+
+      const clone = cloneWithUniqueMaterials(src);
+      clone.position.set(0, 0, 0);
+      clone.rotation.set(0, 0, 0);
+      clone.scale.setScalar(1);
+      clone.visible = true;
+
+      // Make cables visible instantly when previewing the cable bundle in the showroom
+      if (category === 'cables') {
+        clone.traverse((o) => {
+          if (o.isMesh && o.geometry?.index) {
+            o.geometry.setDrawRange(0, o.geometry.index.count);
+          }
+          o.visible = true;
+        });
+      }
+
+      applyVariantToPart(category, clone, item);
+      wrapper.add(clone);
     }
 
-    applyVariantToPart(category, clone, item);
-    wrapper.add(clone);
     scene.add(wrapper);
     previewObj = wrapper;
     centerAndFrame(wrapper);
@@ -148,9 +159,7 @@ export function createPartPicker({ getPreviewSource, onConfirm }) {
       `;
       btn.onclick = () => {
         activeItem = item;
-        if (previewObj && previewObj.children[0]) {
-          applyVariantToPart(activeCategory, previewObj.children[0], item);
-        }
+        loadPreviewMesh(activeCategory, item);
         renderOptions(list);
       };
       optionsEl.appendChild(btn);
@@ -185,7 +194,7 @@ export function createPartPicker({ getPreviewSource, onConfirm }) {
 
     const info = PARTS_INFO[category] || { icon: '🧩', name: category };
     titleEl.textContent = `${info.icon} Choose your ${info.name}`;
-    subEl.textContent = 'Drag to rotate 360° · Scroll to zoom · Compare the 2 models';
+    subEl.textContent = `Drag to rotate 360° · Scroll to zoom · Compare the ${list.length} models`;
 
     overlay.classList.remove('hidden');
     resize();
