@@ -1,10 +1,29 @@
 import { box, cyl, instBoxes, labelPlane, makeFan } from './primitives.js';
-import { createLabelTexture } from '../materials/textures.js';
+import { createCPUUndersideTextures, createLabelTexture } from '../materials/textures.js';
 
 export function buildCPU({ materials }) {
   const g = new THREE.Group();
   g.add(box(0.42, 0.02, 0.42, materials.green, 0, 0.01, 0));
   g.add(box(0.34, 0.04, 0.3, materials.alu, 0, 0.04, 0, 0.012));
+
+  // Detailed LGA1700 underside (flat golden contact pads + central SMD capacitors)
+  const underTex = createCPUUndersideTextures({ substrateHex: '#2a6640' });
+  const underside = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.416, 0.416),
+    new THREE.MeshStandardMaterial({
+      map: underTex.map,
+      bumpMap: underTex.bumpMap,
+      bumpScale: 0.004,
+      roughnessMap: underTex.roughnessMap,
+      roughness: 0.55,
+      metalness: 0.82,
+      envMapIntensity: 0.95,
+    })
+  );
+  underside.name = 'cpuUnderside';
+  underside.rotation.x = Math.PI / 2;
+  underside.position.y = -0.0006;
+  g.add(underside);
 
   const label = labelPlane(
     0.26,

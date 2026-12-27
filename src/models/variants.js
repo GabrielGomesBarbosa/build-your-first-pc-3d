@@ -1,4 +1,4 @@
-import { createLabelTexture, createPSULabelTexture } from '../materials/textures.js';
+import { createCPUUndersideTextures, createLabelTexture, createPSULabelTexture } from '../materials/textures.js';
 import { box, cyl, instBoxes, labelPlane } from './primitives.js';
 
 /**
@@ -91,7 +91,7 @@ export function applyRealGeometryVariant(category, group, item) {
     return;
   }
 
-  // --- CPU: Core i7 vs Core i9 printed IHS label ---
+  // --- CPU: Core i7 vs Core i9 printed IHS label + matching LGA1700 underside ---
   if (category === 'cpu') {
     const isI9 = item.id === 'cpu-core-i9';
     swapNamedLabel(
@@ -109,6 +109,17 @@ export function applyRealGeometryVariant(category, group, item) {
           }
         )
     );
+    group.traverse((o) => {
+      if (o.isMesh && o.name === 'cpuUnderside' && o.material) {
+        const under = getCachedTex(isI9 ? 'cpu-under-i9' : 'cpu-under-i7', () =>
+          createCPUUndersideTextures({ substrateHex: isI9 ? '#1e40af' : '#2a6640' })
+        );
+        o.material.map = under.map;
+        o.material.bumpMap = under.bumpMap;
+        o.material.roughnessMap = under.roughnessMap;
+        o.material.needsUpdate = true;
+      }
+    });
     return;
   }
 

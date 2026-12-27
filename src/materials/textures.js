@@ -399,6 +399,98 @@ export function createMotherboardBackTextures({
 }
 
 /**
+ * Generates realistic LGA1700 CPU underside PBR textures:
+ * dense flat golden contact pads (Land Grid Array), central SMD decoupling capacitor array,
+ * and mirrored orientation triangle.
+ */
+export function createCPUUndersideTextures({ size = 512, substrateHex = '#2a6640', seed = 55 } = {}) {
+  const rand = mulberry32(seed);
+  const col = makeCanvas(size, size);
+  const bmp = makeCanvas(size, size);
+  const rgh = makeCanvas(size, size);
+
+  // Substrate border base
+  col.ctx.fillStyle = substrateHex;
+  col.ctx.fillRect(0, 0, size, size);
+  bmp.ctx.fillStyle = '#404040';
+  bmp.ctx.fillRect(0, 0, size, size);
+  rgh.ctx.fillStyle = '#c8c8c8'; // Matte PCB substrate
+  rgh.ctx.fillRect(0, 0, size, size);
+
+  // Subtle inner gold-tinted solder mask keep-out border
+  const margin = 34;
+  col.ctx.strokeStyle = 'rgba(218, 178, 76, 0.55)';
+  col.ctx.lineWidth = 4;
+  col.ctx.strokeRect(margin - 8, margin - 8, size - (margin - 8) * 2, size - (margin - 8) * 2);
+
+  // Dense LGA golden contact pad grid leaving a central rectangular cutout for SMD caps
+  const step = 13;
+  const cx = size / 2;
+  const cy = size / 2;
+  const cutW = 112;
+  const cutH = 148;
+
+  for (let y = margin; y < size - margin; y += step) {
+    for (let x = margin; x < size - margin; x += step) {
+      // Skip central capacitor cavity
+      if (Math.abs(x - cx) < cutW / 2 && Math.abs(y - cy) < cutH / 2) continue;
+
+      // Slight chamfered gold pad
+      const shade = Math.round((rand() - 0.5) * 18);
+      col.ctx.fillStyle = `rgb(${222 + shade}, ${178 + shade}, ${68 + Math.round(shade * 0.5)})`;
+      col.ctx.beginPath();
+      col.ctx.arc(x, y, 4.1, 0, Math.PI * 2);
+      col.ctx.fill();
+
+      bmp.ctx.fillStyle = '#c8c8c8';
+      bmp.ctx.beginPath();
+      bmp.ctx.arc(x, y, 4.3, 0, Math.PI * 2);
+      bmp.ctx.fill();
+
+      rgh.ctx.fillStyle = '#282828'; // Shiny gold contact pad
+      rgh.ctx.beginPath();
+      rgh.ctx.arc(x, y, 4.3, 0, Math.PI * 2);
+      rgh.ctx.fill();
+    }
+  }
+
+  // Central cavity with SMD decoupling capacitors (authentic Core i7/i9 look)
+  col.ctx.fillStyle = 'rgba(10, 14, 18, 0.35)';
+  col.ctx.fillRect(cx - cutW / 2 + 4, cy - cutH / 2 + 4, cutW - 8, cutH - 8);
+
+  for (let y = cy - cutH / 2 + 16; y < cy + cutH / 2 - 12; y += 18) {
+    for (let x = cx - cutW / 2 + 16; x < cx + cutW / 2 - 12; x += 24) {
+      // Silver solder ends
+      col.ctx.fillStyle = '#cbd5e1';
+      col.ctx.fillRect(x - 1, y, 16, 8);
+      // Warm ceramic capacitor body
+      col.ctx.fillStyle = '#9f7546';
+      col.ctx.fillRect(x + 3, y + 1, 8, 6);
+
+      bmp.ctx.fillStyle = '#e8e8e8';
+      bmp.ctx.fillRect(x - 1, y, 16, 8);
+      rgh.ctx.fillStyle = '#383838';
+      rgh.ctx.fillRect(x - 1, y, 16, 8);
+    }
+  }
+
+  // Mirrored gold orientation triangle (pin 1 indicator)
+  col.ctx.fillStyle = '#e5bc4f';
+  col.ctx.beginPath();
+  col.ctx.moveTo(14, 14);
+  col.ctx.lineTo(44, 14);
+  col.ctx.lineTo(14, 44);
+  col.ctx.closePath();
+  col.ctx.fill();
+
+  return {
+    map: toTexture(col.canvas, { srgb: true }),
+    bumpMap: toTexture(bmp.canvas, { srgb: false }),
+    roughnessMap: toTexture(rgh.canvas, { srgb: false }),
+  };
+}
+
+/**
  * Generates brushed metal textures (albedo, bump, roughness).
  */
 export function createBrushedMetalTextures({
