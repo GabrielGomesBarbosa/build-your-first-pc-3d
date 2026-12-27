@@ -17,6 +17,7 @@ export function createController({
   caseGroup,
   powerBtn,
   pbRing,
+  peripherals,
   parts,
   syringe,
   rotors,
@@ -49,12 +50,12 @@ export function createController({
     depthWrite: false,
   });
 
-  // Glowing target pad used on the PSU cable-routing step
+  // Glowing target pad aligned with flush PSU modular sockets
   const cableTarget = new THREE.Mesh(
     new THREE.BoxGeometry(0.32, 0.44, 0.85),
     ghostMat
   );
-  cableTarget.position.set(-1.18, 0.35, 2.05);
+  cableTarget.position.set(-1.43, 0.35, 2.05);
 
   function makeGhost(group, targetPos) {
     const g = group.clone(true);
@@ -289,10 +290,14 @@ export function createController({
       );
       await wait(1700);
       sfx.beep();
+      tween(650, (k) => {
+        peripherals.screenMat.emissiveIntensity = 0.95 * k;
+        peripherals.monLed.material.emissiveIntensity = 1.8 * k;
+      }, ease.outCubic);
       await wait(400);
       sfx.fanfare();
       particles.launchConfetti();
-      ui.toast("🎉 It's alive! You built a PC!");
+      ui.toast("🎉 It's alive! Look at your monitor!");
     } else {
       await flyIn(part.group, part.pos, step.lift);
       sfx.click();
