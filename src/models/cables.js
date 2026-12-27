@@ -1,51 +1,176 @@
 import { box, shadowify } from './primitives.js';
 
+/**
+ * Exact modular socket positions on the PSU (world space).
+ * PSU sits at (-2.0, 0, 2.05) with sockets on x = -1.244, y in {0.25, 0.45}, z in {1.75, 1.95, 2.15, 2.35}.
+ */
+const PSU_SOCKETS = {
+  atx24: [-1.244, 0.25, 1.95],
+  cpu8: [-1.244, 0.45, 1.75],
+  gpu8: [-1.244, 0.45, 2.35],
+};
+
 const CABLE_DEFS = [
   {
-    name: '24-pin',
-    r: 0.07,
+    name: '24-pin ATX',
+    strands: 8,
+    strandRadius: 0.015,
+    strandSpacing: 0.032,
+    spreadAxis: 'z',
     pts: [
-      [-1.2, 0.4, 1.9], [-0.6, 0.35, 1.95], [0.15, 0.35, 1.3], [0.2, 0.35, 0],
-      [0.15, 0.35, -1.2], [-0.1, 0.34, -1.52], [-0.36, 0.34, -1.525],
+      PSU_SOCKETS.atx24,
+      [-1.0, 0.25, 1.95],
+      [-0.55, 0.25, 1.85],
+      [0.05, 0.25, 1.25],
+      [0.12, 0.28, 0.0],
+      [0.08, 0.38, -1.05],
+      [-0.18, 0.56, -1.48],
+      [-0.46, 0.54, -1.525],
+      [-0.46, 0.33, -1.525],
     ],
-    plug: [[-0.46, 0.34, -1.525], [0.16, 0.1, 0.52]],
+    startPlug: { pos: [-1.19, 0.25, 1.95], size: [0.13, 0.1, 0.22] },
+    endPlug: { pos: [-0.46, 0.34, -1.525], size: [0.16, 0.1, 0.52] },
+    combPositions: [0.34, 0.62],
   },
   {
     name: 'CPU 8-pin',
-    r: 0.045,
+    strands: 4,
+    strandRadius: 0.014,
+    strandSpacing: 0.031,
+    spreadAxis: 'x',
     pts: [
-      [-1.2, 0.55, 1.8], [-1.1, 0.8, 1.45], [-1.9, 1.0, 1.4], [-2.75, 0.9, 1.2],
-      [-2.93, 0.5, 0.6], [-2.93, 0.4, -1.0], [-2.93, 0.38, -2.0], [-2.8, 0.34, -2.42], [-2.56, 0.34, -2.425],
+      PSU_SOCKETS.cpu8,
+      [-1.0, 0.45, 1.75],
+      [-1.08, 0.62, 1.35],
+      [-1.95, 0.78, 1.25],
+      [-2.78, 0.72, 1.05],
+      [-2.9, 0.42, 0.35],
+      [-2.9, 0.38, -1.15],
+      [-2.86, 0.42, -2.05],
+      [-2.62, 0.56, -2.4],
+      [-2.43, 0.55, -2.425],
+      [-2.43, 0.33, -2.425],
     ],
-    plug: [[-2.43, 0.34, -2.425], [0.27, 0.1, 0.13]],
+    startPlug: { pos: [-1.19, 0.45, 1.75], size: [0.13, 0.1, 0.16] },
+    endPlug: { pos: [-2.43, 0.34, -2.425], size: [0.27, 0.1, 0.13] },
+    combPositions: [0.5],
   },
   {
     name: 'GPU power',
-    r: 0.05,
+    strands: 4,
+    strandRadius: 0.0145,
+    strandSpacing: 0.033,
+    spreadAxis: 'x',
     pts: [
-      [-1.2, 0.6, 2.3], [-0.7, 0.9, 2.2], [-0.6, 1.5, 1.2],
-      [-0.8, 1.65, 0], [-0.95, 1.62, -0.7], [-0.95, 1.5, -0.845],
+      PSU_SOCKETS.gpu8,
+      [-1.0, 0.45, 2.35],
+      [-0.65, 0.72, 2.15],
+      [-0.58, 1.35, 1.3],
+      [-0.78, 1.66, 0.15],
+      [-0.95, 1.66, -0.58],
+      [-0.95, 1.6, -0.845],
+      [-0.95, 1.41, -0.845],
     ],
-    plug: [[-0.95, 1.42, -0.845], [0.27, 0.1, 0.13]],
+    startPlug: { pos: [-1.19, 0.45, 2.35], size: [0.13, 0.1, 0.16] },
+    endPlug: { pos: [-0.95, 1.42, -0.845], size: [0.27, 0.1, 0.13] },
+    combPositions: [0.46, 0.72],
   },
 ];
+
+function createMoldedPlug(spec, materials, isPsuEnd = false) {
+  const g = new THREE.Group();
+  const [w, h, d] = spec.size;
+  g.position.set(...spec.pos);
+  g.add(box(w, h, d, materials.black, 0, 0, 0, 0.012));
+
+  // Retention clip latch tab for authentic connector silhouette
+  if (isPsuEnd) {
+    g.add(box(w * 0.6, 0.02, d * 0.28, materials.gun, 0.01, h / 2 + 0.008, 0, 0.004));
+  } else {
+    g.add(box(Math.min(w, d) * 0.42, h * 0.45, 0.02, materials.gun, 0, 0.01, d / 2 + 0.008, 0.004));
+  }
+  return g;
+}
 
 export function buildCables({ materials }) {
   const g = new THREE.Group();
   g.userData.cables = [];
 
+  const strandMatA = new THREE.MeshStandardMaterial({ color: 0x171a21, roughness: 0.78, metalness: 0.08 });
+  const strandMatB = new THREE.MeshStandardMaterial({ color: 0x222732, roughness: 0.74, metalness: 0.1 });
+  const combMat = new THREE.MeshStandardMaterial({ color: 0x3a414f, roughness: 0.48, metalness: 0.35 });
+
   CABLE_DEFS.forEach((def) => {
-    const curve = new THREE.CatmullRomCurve3(def.pts.map((p) => new THREE.Vector3(...p)));
-    const geo = new THREE.TubeGeometry(curve, 160, def.r, 14, false);
-    geo.setDrawRange(0, 0);
-    const mesh = shadowify(new THREE.Mesh(geo, materials.cable));
-    g.add(mesh);
+    const basePts = def.pts.map((p) => new THREE.Vector3(...p));
+    const baseCurve = new THREE.CatmullRomCurve3(basePts);
+    const geos = [];
 
-    const plug = box(...def.plug[1], materials.black, ...def.plug[0], 0.015);
-    plug.visible = false;
-    g.add(plug);
+    // Build parallel multi-strand sleeved wire bundle
+    for (let i = 0; i < def.strands; i++) {
+      const offset = (i - (def.strands - 1) / 2) * def.strandSpacing;
+      const strandPts = basePts.map((p, idx) => {
+        const clone = p.clone();
+        // Keep strands fanned tightly at plugs and smoothly parallel along the route
+        const t = idx / (basePts.length - 1);
+        const edgePinch = t === 0 || t === 1 ? 0.78 : 1.0;
+        if (def.spreadAxis === 'z') {
+          if (idx <= 1) clone.z += offset * 0.55;
+          else if (idx >= basePts.length - 2) clone.z += offset * 1.45;
+          else clone.z += offset * edgePinch;
+        } else {
+          // Spread neatly along Z at the PSU socket face, then twist to X at destination plug
+          if (idx <= 1) clone.z += offset * 0.85;
+          else clone.x += offset * (idx >= basePts.length - 2 ? 1.15 : edgePinch);
+        }
+        return clone;
+      });
 
-    g.userData.cables.push({ geo, plug, end: new THREE.Vector3(...def.plug[0]) });
+      const curve = new THREE.CatmullRomCurve3(strandPts);
+      const geo = new THREE.TubeGeometry(curve, 128, def.strandRadius, 8, false);
+      geo.setDrawRange(0, 0);
+      const mesh = shadowify(new THREE.Mesh(geo, i % 2 === 0 ? strandMatA : strandMatB));
+      g.add(mesh);
+      geos.push(geo);
+    }
+
+    // Molded connector plugs on BOTH ends (PSU + destination)
+    const startPlug = createMoldedPlug(def.startPlug, materials, true);
+    startPlug.visible = false;
+    g.add(startPlug);
+
+    const endPlug = createMoldedPlug(def.endPlug, materials, false);
+    endPlug.visible = false;
+    g.add(endPlug);
+
+    // Cable combs keeping the sleeved bundle neat
+    const combs = [];
+    const span = def.strandSpacing * def.strands + 0.03;
+    def.combPositions.forEach((u) => {
+      const pos = baseCurve.getPointAt(u);
+      const tan = baseCurve.getTangentAt(u).normalize();
+      const comb = box(
+        def.spreadAxis === 'x' ? span : 0.032,
+        0.052,
+        def.spreadAxis === 'z' ? span : 0.032,
+        combMat,
+        pos.x,
+        pos.y,
+        pos.z,
+        0.006
+      );
+      comb.lookAt(pos.clone().add(tan));
+      comb.visible = false;
+      g.add(comb);
+      combs.push({ mesh: comb, u });
+    });
+
+    g.userData.cables.push({
+      geos,
+      startPlug,
+      endPlug,
+      combs,
+      end: new THREE.Vector3(...def.endPlug.pos),
+    });
   });
 
   return g;

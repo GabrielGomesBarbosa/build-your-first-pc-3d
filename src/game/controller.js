@@ -180,12 +180,25 @@ export function createController({
       }
     } else if (step.custom === 'cables') {
       for (const cable of part.group.userData.cables) {
+        cable.startPlug.visible = true;
+        cable.startPlug.scale.setScalar(0.001);
+        await tween(160, (k) => cable.startPlug.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
         sfx.zip();
-        const total = cable.geo.index.count;
-        await tween(950, (k) => cable.geo.setDrawRange(0, Math.floor((total * k) / 6) * 6), ease.inOut);
-        cable.plug.visible = true;
-        cable.plug.scale.setScalar(0.001);
-        await tween(180, (k) => cable.plug.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
+        const total = cable.geos[0].index.count;
+        await tween(
+          950,
+          (k) => {
+            const count = Math.floor((total * k) / 6) * 6;
+            cable.geos.forEach((geo) => geo.setDrawRange(0, count));
+            cable.combs.forEach((c) => {
+              if (!c.mesh.visible && k >= c.u) c.mesh.visible = true;
+            });
+          },
+          ease.inOut
+        );
+        cable.endPlug.visible = true;
+        cable.endPlug.scale.setScalar(0.001);
+        await tween(180, (k) => cable.endPlug.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
         sfx.click();
         particles.snapFX(cable.end);
         await wait(200);
