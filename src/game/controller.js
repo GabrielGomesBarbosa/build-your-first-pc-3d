@@ -23,6 +23,7 @@ export function createController({
   rotors,
   rgbMats,
   rgbHalos,
+  openPartPicker,
 }) {
   const { scene, camera, renderer, glowA, glowB, flyCam } = sceneCtx;
   const { sfx } = audio;
@@ -111,6 +112,17 @@ export function createController({
 
   function selectPart(id) {
     if (state !== 'pick' && state !== 'place') return;
+    const step = BUILD_STEPS[stepIndex];
+    if (!step || id !== step.id) return;
+
+    if (openPartPicker && step.custom !== 'paste' && step.custom !== 'power') {
+      const opened = openPartPicker(id, () => activateSlot(id));
+      if (opened) return;
+    }
+    activateSlot(id);
+  }
+
+  function activateSlot(id) {
     const step = BUILD_STEPS[stepIndex];
     if (!step || id !== step.id) return;
 
@@ -350,7 +362,11 @@ export function createController({
     audio.unlock();
     stepIndex = 0;
     ui.renderCard('case', { kicker: 'Ready to build' });
-    enterPickPhase();
+    if (openPartPicker) {
+      openPartPicker('case', () => enterPickPhase());
+    } else {
+      enterPickPhase();
+    }
   }
 
   function mainAction() {

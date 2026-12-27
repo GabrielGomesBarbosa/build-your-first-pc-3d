@@ -20,15 +20,29 @@
     </div>
 
     <div class="hud-actions">
-      <button id="btnStyle" class="panel icon-btn toolbar-btn" title="Customize PC style">🎨 Style</button>
       <button id="btnExplode" class="panel icon-btn toolbar-btn hidden" title="Explode / Assemble">💥 Explode</button>
       <button id="btnView" class="panel icon-btn toolbar-btn" title="Reset camera">🎥</button>
       <button id="btnSound" class="panel icon-btn toolbar-btn" title="Sound on/off">🔊</button>
     </div>
   </header>
 
-  <!-- Live style & compatibility popover -->
-  <div id="stylePanel" class="panel style-panel hidden"></div>
+  <!-- 3D Part Picker Showroom Modal -->
+  <div id="pickerOverlay" class="picker-overlay hidden">
+    <div class="panel picker-modal pop">
+      <div class="picker-head">
+        <div>
+          <div id="pickerTitle" class="picker-title">Choose a part</div>
+          <div id="pickerSub" class="picker-sub">Drag to rotate 360° · Scroll to zoom</div>
+        </div>
+        <button id="pickerClose" type="button" class="style-close" title="Close">×</button>
+      </div>
+      <div id="pickerStage" class="picker-stage"></div>
+      <div id="pickerOptions" class="picker-options"></div>
+      <div class="picker-foot">
+        <button id="pickerConfirm" type="button" class="btn-primary picker-confirm">Choose &amp; continue ▸</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Step checklist (desktop) -->
   <aside id="stepList" class="panel step-list"></aside>

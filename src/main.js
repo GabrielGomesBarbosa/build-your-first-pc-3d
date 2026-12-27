@@ -14,8 +14,9 @@ import { buildPeripherals } from './models/peripherals.js';
 import { buildPSU } from './models/psu.js';
 import { buildWorkbench } from './models/workbench.js';
 import { createController } from './game/controller.js';
-import { createStyleCustomizer } from './game/styleCustomizer.js';
+import { createPartPicker } from './game/partPicker.js';
 import { createUI } from './game/ui.js';
+import { applyVariantToPart } from './materials/applyPartVariant.js';
 
 const V3 = THREE.Vector3;
 
@@ -56,7 +57,19 @@ registerPart('cables', buildCables(buildDeps), new V3(0, 0, 0), new V3(0, 0, 0))
 registerPart('panel', buildSidePanel(buildDeps), new V3(0, 1.725, 0), new V3(0, 2.8, 0));
 const syringe = buildSyringe(buildDeps);
 
-// Game controller & live style customizer
+// Track chosen model per category
+const chosenVariants = {};
+
+const partPicker = createPartPicker({
+  getPreviewSource: (category) => (category === 'case' ? caseGroup : parts[category]?.group || null),
+  onConfirm: (category, item) => {
+    chosenVariants[category] = item.id;
+    const target = category === 'case' ? caseGroup : parts[category]?.group;
+    applyVariantToPart(category, target, item);
+  },
+});
+
+// Game controller
 const controller = createController({
   sceneCtx,
   audio,
@@ -71,12 +84,7 @@ const controller = createController({
   rotors,
   rgbMats,
   rgbHalos,
-});
-
-createStyleCustomizer({
-  gpuGroup: parts.gpu.group,
-  cablesGroup: parts.cables.group,
-  onRgbThemeChange: (theme) => controller.setRgbTheme(theme),
+  openPartPicker: (category, done) => partPicker.open(category, chosenVariants[category], done),
 });
 
 // Intro camera glide & render loop
