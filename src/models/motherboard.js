@@ -8,13 +8,25 @@ import { createLabelTexture } from '../materials/textures.js';
 export function buildMotherboard({ materials, createRGBMat }) {
   const g = new THREE.Group();
 
-  // Main PCB slab with PBR trace/SMD/silkscreen texture on top face
+  // Main PCB slab with PBR textures on BOTH top and backside faces
   const sideMat = materials.slot;
-  const boardMats = [sideMat, sideMat, materials.pcb, sideMat, sideMat, sideMat];
+  const boardMats = [sideMat, sideMat, materials.pcb, materials.pcbBack, sideMat, sideMat];
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.06, 3.05), boardMats);
   board.castShadow = true;
   board.receiveShadow = true;
   g.add(board);
+
+  // Underside CPU socket steel retention backplate with 4 mounting screws
+  const backplate = new THREE.Group();
+  backplate.position.set(0.05, -0.036, -0.75);
+  backplate.add(box(0.68, 0.014, 0.72, materials.steel, 0, 0, 0, 0.01));
+  backplate.add(box(0.32, 0.018, 0.36, materials.matte, 0, -0.003, 0, 0.008));
+  [
+    [-0.27, -0.29], [0.27, -0.29], [-0.27, 0.29], [0.27, 0.29],
+  ].forEach(([sx, sz]) => {
+    backplate.add(cyl(0.032, 0.022, materials.screwMetal, sx, -0.008, sz, 'y', 12));
+  });
+  g.add(backplate);
 
   // Metal standoff screw heads
   [

@@ -2,6 +2,7 @@ import {
   createBrushedMetalTextures,
   createCuttingMatTextures,
   createGlowSpriteTexture,
+  createMotherboardBackTextures,
   createPCBTextures,
   createPowderCoatTextures,
   createVentMeshTexture,
@@ -13,6 +14,7 @@ import {
  */
 export function createMaterials() {
   const mbTex = createPCBTextures({ variant: 'mb', seed: 17 });
+  const mbBackTex = createMotherboardBackTextures({ seed: 77 });
   const gpuPcbTex = createPCBTextures({
     w: 1024,
     h: 512,
@@ -45,6 +47,15 @@ export function createMaterials() {
       roughness: 0.68,
       metalness: 0.25,
       envMapIntensity: 0.7,
+    }),
+    pcbBack: new THREE.MeshStandardMaterial({
+      map: mbBackTex.map,
+      bumpMap: mbBackTex.bumpMap,
+      bumpScale: 0.009,
+      roughnessMap: mbBackTex.roughnessMap,
+      roughness: 0.66,
+      metalness: 0.28,
+      envMapIntensity: 0.72,
     }),
     gpuPcb: new THREE.MeshStandardMaterial({
       map: gpuPcbTex.map,

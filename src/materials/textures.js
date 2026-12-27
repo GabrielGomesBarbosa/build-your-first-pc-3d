@@ -244,6 +244,161 @@ export function createPCBTextures({
 }
 
 /**
+ * Generates realistic motherboard BACKSIDE PCB textures:
+ * dense pin-header solder dot rows, rear copper routing, CPU socket keep-out area, and markings.
+ */
+export function createMotherboardBackTextures({
+  w = 1024,
+  h = 1280,
+  baseColor = '#0f141c',
+  traceColor = '#1e2c40',
+  seed = 77,
+} = {}) {
+  const rand = mulberry32(seed);
+  const col = makeCanvas(w, h);
+  const bmp = makeCanvas(w, h);
+  const rgh = makeCanvas(w, h);
+
+  col.ctx.fillStyle = baseColor;
+  col.ctx.fillRect(0, 0, w, h);
+  bmp.ctx.fillStyle = '#404040';
+  bmp.ctx.fillRect(0, 0, w, h);
+  rgh.ctx.fillStyle = '#b4b4b4';
+  rgh.ctx.fillRect(0, 0, w, h);
+
+  // Subtle fiberglass cross-hatch
+  col.ctx.strokeStyle = 'rgba(255,255,255,0.015)';
+  col.ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 10) {
+    col.ctx.beginPath();
+    col.ctx.moveTo(x, 0);
+    col.ctx.lineTo(x, h);
+    col.ctx.stroke();
+  }
+
+  // Sweeping rear differential routing traces
+  for (let i = 0; i < 190; i++) {
+    const horiz = rand() < 0.45;
+    const x = rand() * w;
+    const y = rand() * h;
+    const len = 60 + rand() * 200;
+    const dx = horiz ? len : (rand() < 0.5 ? 24 : -24);
+    const dy = horiz ? (rand() < 0.5 ? 24 : -24) : len;
+    col.ctx.strokeStyle = traceColor;
+    col.ctx.lineWidth = 1.8;
+    col.ctx.beginPath();
+    col.ctx.moveTo(x, y);
+    col.ctx.lineTo(x + dx * 0.65, y + dy * 0.65);
+    col.ctx.lineTo(x + dx, y + dy);
+    col.ctx.stroke();
+
+    bmp.ctx.strokeStyle = '#6c6c6c';
+    bmp.ctx.lineWidth = 2;
+    bmp.ctx.beginPath();
+    bmp.ctx.moveTo(x, y);
+    bmp.ctx.lineTo(x + dx, y + dy);
+    bmp.ctx.stroke();
+  }
+
+  // Solder pin rows behind RAM DIMM slots
+  [0.71, 0.76, 0.81, 0.86].forEach((px) => {
+    for (let i = 0; i < 42; i++) {
+      const py = 0.08 + i * 0.0095;
+      [px - 0.008, px + 0.008].forEach((sx) => {
+        col.ctx.fillStyle = '#c8d0dc';
+        col.ctx.beginPath();
+        col.ctx.arc(sx * w, py * h, 2.4, 0, Math.PI * 2);
+        col.ctx.fill();
+        bmp.ctx.fillStyle = '#dcdcdc';
+        bmp.ctx.beginPath();
+        bmp.ctx.arc(sx * w, py * h, 2.8, 0, Math.PI * 2);
+        bmp.ctx.fill();
+        rgh.ctx.fillStyle = '#262626';
+        rgh.ctx.beginPath();
+        rgh.ctx.arc(sx * w, py * h, 2.8, 0, Math.PI * 2);
+        rgh.ctx.fill();
+      });
+    }
+  });
+
+  // Solder pin rows behind PCIe x16 and secondary slots
+  [0.515, 0.71, 0.81].forEach((py, idx) => {
+    const startX = idx === 0 ? 0.14 : 0.16;
+    const endX = idx === 0 ? 0.72 : 0.58;
+    for (let x = startX; x <= endX; x += 0.012) {
+      [py - 0.006, py + 0.006].forEach((sy) => {
+        col.ctx.fillStyle = '#cbd5e1';
+        col.ctx.beginPath();
+        col.ctx.arc(x * w, sy * h, 2.5, 0, Math.PI * 2);
+        col.ctx.fill();
+        rgh.ctx.fillStyle = '#242424';
+        rgh.ctx.beginPath();
+        rgh.ctx.arc(x * w, sy * h, 3, 0, Math.PI * 2);
+        rgh.ctx.fill();
+      });
+    }
+  });
+
+  // Solder joints behind rear I/O ports & 24-pin ATX header
+  for (let i = 0; i < 12; i++) {
+    [0.93, 0.96].forEach((sx) => {
+      const sy = 0.24 + i * 0.014;
+      col.ctx.fillStyle = '#cbd5e1';
+      col.ctx.beginPath();
+      col.ctx.arc(sx * w, sy * h, 4.2, 0, Math.PI * 2);
+      col.ctx.fill();
+    });
+  }
+
+  // Tiny rear SMD decoupling capacitors & vias
+  for (let i = 0; i < 340; i++) {
+    const x = 28 + rand() * (w - 56);
+    const y = 28 + rand() * (h - 56);
+    col.ctx.fillStyle = rand() < 0.5 ? '#b49456' : '#cbd5e1';
+    col.ctx.fillRect(x, y, 4, 4);
+    rgh.ctx.fillStyle = '#303030';
+    rgh.ctx.fillRect(x, y, 4, 4);
+  }
+
+  // CPU backplate silkscreen keep-out box
+  col.ctx.strokeStyle = 'rgba(203,213,225,0.45)';
+  col.ctx.setLineDash([12, 8]);
+  col.ctx.lineWidth = 3;
+  col.ctx.strokeRect(w * 0.38, h * 0.14, w * 0.28, h * 0.22);
+  col.ctx.setLineDash([]);
+
+  // Rear stencil text & certifications
+  col.ctx.fillStyle = 'rgba(203,213,225,0.72)';
+  col.ctx.font = '700 22px monospace';
+  col.ctx.fillText('ARCADE B760 SERIES · PCB REV 1.04', w * 0.18, h * 0.61);
+  col.ctx.font = '500 16px monospace';
+  col.ctx.fillText('CAUTION: STANDOFF KEEP-OUT ZONE  ·  CE  FC  RoHS', w * 0.18, h * 0.92);
+
+  // Standoff ground rings mirrored on backside
+  [
+    [0.05, 0.04], [0.5, 0.04], [0.95, 0.04],
+    [0.05, 0.53], [0.64, 0.47], [0.95, 0.53],
+    [0.05, 0.96], [0.5, 0.96], [0.95, 0.96],
+  ].forEach(([px, py]) => {
+    col.ctx.strokeStyle = '#d4b46a';
+    col.ctx.lineWidth = 6;
+    col.ctx.beginPath();
+    col.ctx.arc(px * w, py * h, 18, 0, Math.PI * 2);
+    col.ctx.stroke();
+    col.ctx.fillStyle = '#07090d';
+    col.ctx.beginPath();
+    col.ctx.arc(px * w, py * h, 10, 0, Math.PI * 2);
+    col.ctx.fill();
+  });
+
+  return {
+    map: toTexture(col.canvas, { srgb: true }),
+    bumpMap: toTexture(bmp.canvas, { srgb: false }),
+    roughnessMap: toTexture(rgh.canvas, { srgb: false }),
+  };
+}
+
+/**
  * Generates brushed metal textures (albedo, bump, roughness).
  */
 export function createBrushedMetalTextures({

@@ -31,11 +31,12 @@ const { materials, rgbMats, rgbHalos, createRGBMat, createRGBHalo } = createMate
 const rotors = [];
 const buildDeps = { materials, createRGBMat, createRGBHalo, rotors };
 
-// Environment, peripherals & case (always visible)
+// Environment, peripherals & case (case stays hidden until player chooses one in the Showroom!)
 sceneCtx.scene.add(buildWorkbench(materials));
 const peripherals = buildPeripherals(buildDeps);
 sceneCtx.scene.add(peripherals.group);
 const { group: caseGroup, powerBtn, pbRing } = buildCase(buildDeps);
+caseGroup.visible = false;
 sceneCtx.scene.add(caseGroup);
 
 // Installable PC components registry
@@ -66,6 +67,11 @@ const partPicker = createPartPicker({
     chosenVariants[category] = item.id;
     const target = category === 'case' ? caseGroup : parts[category]?.group;
     applyVariantToPart(category, target, item);
+    if (category === 'case') {
+      caseGroup.visible = true;
+      audio.sfx.click();
+      particles.snapFX(new V3(0, 0.05, 0));
+    }
   },
 });
 

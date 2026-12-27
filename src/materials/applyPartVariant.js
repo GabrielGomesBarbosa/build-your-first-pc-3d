@@ -1,5 +1,7 @@
+import { applyRealGeometryVariant } from '../models/variants.js';
+
 /**
- * Applies a catalog item's visual variant finish cleanly to a live 3D part group.
+ * Applies a catalog item's visual finish AND real 3D geometry variant cleanly.
  * Works identically on both the Showroom 3D preview clone and the real workbench PC part.
  */
 export function cloneWithUniqueMaterials(group) {
@@ -17,6 +19,9 @@ export function cloneWithUniqueMaterials(group) {
 export function applyVariantToPart(category, group, item) {
   if (!group || !item) return;
 
+  // Apply real distinct 3D geometry attachments/materials first
+  applyRealGeometryVariant(category, group, item);
+
   if (category === 'gpu') {
     if (group.userData.setFinish) {
       group.userData.setFinish(item);
@@ -33,43 +38,12 @@ export function applyVariantToPart(category, group, item) {
   }
 
   if (category === 'cables') {
-    if (group.userData.setTheme) {
-      group.userData.setTheme(item);
-      return;
-    }
+    if (group.userData.setTheme) group.userData.setTheme(item);
     return;
   }
 
   if (category === 'case') {
-    const f = item.finish;
-    if (!f) return;
-    const isLight = item.id === 'case-glacier-white';
-    group.traverse((o) => {
-      if (!o.isMesh || !o.material?.color || o.material.transparent) return;
-      if (o.material.userData._origMap === undefined) {
-        o.material.userData._origMap = o.material.map;
-        o.material.userData._origHex = o.material.color.getHex();
-        o.material.userData._origMetal = o.material.metalness;
-        o.material.userData._origRough = o.material.roughness;
-      }
-      const origHex = o.material.userData._origHex;
-      if (o.material.userData._origMap && origHex === 0xffffff) {
-        const isBezel = o.parent !== group && o.position.x === 0 && o.position.y === 0;
-        const targetHex = isBezel ? f.bezel : o.geometry?.parameters?.height === 0.08 ? f.floor : f.wall;
-        o.material.map = isLight ? null : o.material.userData._origMap;
-        o.material.color.setHex(isLight ? targetHex : 0xffffff);
-        o.material.metalness = isLight ? (isBezel ? 0.45 : 0.12) : o.material.userData._origMetal;
-        o.material.roughness = isLight ? 0.46 : o.material.userData._origRough;
-        o.material.needsUpdate = true;
-      } else if (origHex === 0x232832 || origHex === 0xdce2eb) {
-        o.material.color.setHex(f.wall);
-      } else if (origHex === 0x181c24 || origHex === 0xc8d0dc) {
-        o.material.color.setHex(f.floor);
-      } else if (origHex === 0x3f4652 || origHex === 0x9aa4b4) {
-        o.material.color.setHex(f.bezel);
-      }
-    });
-    return;
+    return; // Handled completely by applyRealGeometryVariant (full painted white vs dark powder coat)
   }
 
   if (category === 'mb') {
