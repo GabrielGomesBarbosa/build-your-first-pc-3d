@@ -51,11 +51,27 @@ export function buildMotherboard({ materials, createRGBMat }) {
     box(0.62, 0.022, 0.05, materials.steel, S.x, 0.072, S.z + 0.28),
     box(0.05, 0.022, 0.5, materials.steel, S.x - 0.29, 0.072, S.z)
   );
+  // Pivoted hollow steel ILM retention frame (clamps down over outer CPU substrate edges!)
+  const framePivot = new THREE.Group();
+  framePivot.position.set(S.x - 0.28, 0.088, S.z);
+  const fMat = materials.steel;
+  framePivot.add(
+    box(0.56, 0.014, 0.048, fMat, 0.28, 0, -0.23, 0.004),
+    box(0.56, 0.014, 0.048, fMat, 0.28, 0, 0.23, 0.004),
+    box(0.055, 0.014, 0.508, fMat, 0.028, 0, 0, 0.004),
+    box(0.055, 0.014, 0.508, fMat, 0.532, 0, 0, 0.004),
+    // Side clamping wings that hug the CPU shoulders when locked
+    box(0.11, 0.014, 0.075, fMat, 0.28, -0.002, -0.195, 0.003),
+    box(0.11, 0.014, 0.075, fMat, 0.28, -0.002, 0.195, 0.003)
+  );
+  g.add(framePivot);
+  g.userData.socketFrame = framePivot;
+
   // Pivoted CPU socket retention lever (swings open/shut during CPU install)
   const leverPivot = new THREE.Group();
   leverPivot.position.set(S.x + 0.34, 0.072, S.z - 0.31);
-  leverPivot.add(cyl(0.013, 0.62, materials.steel, 0, 0, 0.31, 'z', 8));
-  leverPivot.add(box(0.06, 0.016, 0.016, materials.steel, -0.025, 0, 0.62));
+  leverPivot.add(cyl(0.015, 0.62, materials.steel, 0, 0, 0.31, 'z', 10));
+  leverPivot.add(box(0.075, 0.018, 0.018, materials.steel, -0.032, 0, 0.62));
   g.add(leverPivot);
   g.userData.socketLever = leverPivot;
   const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.005, 3), materials.gold);

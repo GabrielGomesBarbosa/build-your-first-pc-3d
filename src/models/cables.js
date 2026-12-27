@@ -76,6 +76,25 @@ const CABLE_DEFS = [
     endPlug: { pos: [-0.95, 1.42, -0.845], size: [0.27, 0.1, 0.13] },
     combPositions: [0.46, 0.72],
   },
+  {
+    name: 'F_PANEL (POWER SW)',
+    strands: 2,
+    strandRadius: 0.011,
+    strandSpacing: 0.024,
+    spreadAxis: 'x',
+    pts: [
+      [2.86, 1.56, 2.02],
+      [2.64, 1.38, 2.02],
+      [2.62, 0.16, 1.9],
+      [1.85, 0.09, 1.45],
+      [0.35, 0.085, 0.96],
+      [-1.02, 0.11, 0.56],
+      [-1.38, 0.21, 0.475],
+    ],
+    startPlug: { pos: [2.88, 1.58, 2.02], size: [0.08, 0.08, 0.14] },
+    endPlug: { pos: [-1.38, 0.21, 0.475], size: [0.22, 0.075, 0.075] },
+    combPositions: [0.58],
+  },
 ];
 
 function createMoldedPlug(spec, materials, isPsuEnd = false) {

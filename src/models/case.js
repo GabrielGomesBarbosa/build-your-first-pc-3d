@@ -66,12 +66,13 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
   glassWall.castShadow = false;
   g.add(glassWall);
 
-  // Brushed aluminum perimeter frame rails
+  // Brushed aluminum perimeter frame rails (front rail split around real I/O cutout z: 1.36..2.68)
   [
     [0, 1.7, -2.78, 6.1, 0.055, 0.085],
     [0, 1.7, 2.78, 6.1, 0.055, 0.085],
     [-3.03, 1.7, 0, 0.085, 0.055, 5.5],
-    [3.03, 1.7, 0, 0.085, 0.055, 5.5],
+    [3.03, 1.7, -0.695, 0.085, 0.055, 4.11], // z: -2.75 .. 1.36
+    [3.03, 1.7, 2.715, 0.085, 0.055, 0.07],  // z:  2.68 .. 2.75
   ].forEach(([x, y, z, w, h, d]) => g.add(box(w, h, d, materials.alu, x, y, z)));
 
   // Three front intake RGB fans
@@ -82,20 +83,20 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
     g.add(f);
   });
 
-  // Solid brushed front-panel I/O bezel attached directly to the front-right top edge (ZERO floating!)
+  // Recessed front-panel I/O bezel seated FLUSH inside the front rail cutout (zero brick-on-top look!)
   const ioBezel = new THREE.Group();
-  ioBezel.position.set(2.92, 1.71, 2.02);
-  ioBezel.add(box(0.32, 0.06, 1.32, materials.gun, 0, 0, 0, 0.015));
-  // Aluminum mounting lip connecting cleanly down into the front wall
-  ioBezel.add(box(0.1, 0.14, 1.32, materials.caseM, 0.11, -0.06, 0));
+  ioBezel.position.set(2.96, 1.692, 2.02);
+  ioBezel.add(box(0.24, 0.055, 1.32, materials.gun, 0, 0, 0, 0.01));
+  // Inner recessed wiring housing behind the panel where F_PANEL cable plugs in
+  ioBezel.add(box(0.16, 0.12, 0.42, materials.black, -0.04, -0.085, 0, 0.008));
   g.add(ioBezel);
 
-  // Power button firmly mounted on top of the front I/O bezel
+  // Power button neatly seated flush on the recessed I/O bezel
   const powerBtn = new THREE.Group();
-  powerBtn.position.set(2.92, 1.76, 2.38);
-  powerBtn.add(cyl(0.12, 0.042, materials.black, 0, 0, 0, 'y', 32));
+  powerBtn.position.set(2.96, 1.725, 2.38);
+  powerBtn.add(cyl(0.1, 0.032, materials.black, 0, 0, 0, 'y', 32));
   const pbRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.085, 0.013, 10, 48),
+    new THREE.TorusGeometry(0.072, 0.011, 10, 48),
     new THREE.MeshStandardMaterial({
       color: 0x111111,
       emissive: 0x00e5ff,
@@ -103,22 +104,22 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
     })
   );
   pbRing.rotation.x = -Math.PI / 2;
-  pbRing.position.y = 0.022;
+  pbRing.position.y = 0.017;
   powerBtn.add(pbRing);
   g.add(powerBtn);
 
-  // Front I/O USB 3.0 & USB-C ports flush on the bezel
+  // Front I/O USB 3.0 & USB-C ports flush on the recessed bezel
   [
-    [1.96, 0.065, 0.16, 0x2563eb],
-    [1.72, 0.065, 0.16, 0x2563eb],
-    [1.52, 0.045, 0.09, 0x111318],
+    [1.96, 0.058, 0.15, 0x2563eb],
+    [1.72, 0.058, 0.15, 0x2563eb],
+    [1.52, 0.042, 0.085, 0x111318],
   ].forEach(([z, w, d, color]) => {
-    g.add(box(w, 0.016, d, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), 2.92, 1.745, z));
+    g.add(box(w, 0.012, d, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), 2.96, 1.72, z));
   });
 
   // Headphone/mic 3.5mm jack
-  g.add(cyl(0.028, 0.014, materials.alu, 2.92, 1.745, 2.16, 'y', 16));
-  g.add(cyl(0.018, 0.016, materials.matte, 2.92, 1.746, 2.16, 'y', 16));
+  g.add(cyl(0.025, 0.012, materials.alu, 2.96, 1.72, 2.16, 'y', 16));
+  g.add(cyl(0.016, 0.014, materials.matte, 2.96, 1.721, 2.16, 'y', 16));
 
   return { group: g, powerBtn, pbRing };
 }

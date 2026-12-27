@@ -1,7 +1,8 @@
 import { PARTS_INFO } from '../config/partsInfo.js';
 import { BUILD_STEPS, OVERVIEW_CAM } from '../config/steps.js';
 import { ease, tween, wait } from '../core/tween.js';
-import { seatM2AtAngle, toggleCpuLever, toggleRamClips } from './latches.js';
+import { seatM2AtAngle, toggleCpuLever, toggleRamClips, waitForLatchClick } from './latches.js';
+import { runPasteBrush } from './pasteBrush.js';
 import { createScrewManager, SCREW_TARGETS } from './screws.js';
 import { createSlotInteraction } from './slotInteraction.js';
 
@@ -245,51 +246,58 @@ export function createController({
 
     if (step.custom === 'paste') {
       part.group.userData.setPattern?.(pastePattern);
-      const tipTarget = part.pos.clone().add(new V3(0, 0.05, 0));
-      syringe.position.copy(tipTarget.clone().add(new V3(0, 0.45, 0)));
-      syringe.rotation.set(0.18, 0, 0.32);
-      syringe.scale.setScalar(1);
-      scene.add(syringe);
-      await tween(320, (k) => {
-        syringe.position.y = tipTarget.y + 0.45 - 0.43 * k;
-      }, ease.outCubic);
-      scene.add(part.group);
-      part.group.position.copy(part.pos);
-      part.group.scale.setScalar(0.001);
-      sfx.squish();
-      const plunger = syringe.userData.plunger;
-      await tween(900, (k) => {
-        part.group.scale.setScalar(Math.max(0.001, k));
-        plunger.position.y = 0.3 - 0.12 * k;
-        if (pastePattern === 'cross') {
-          syringe.position.x = tipTarget.x + Math.sin(k * Math.PI * 2) * 0.07;
-          syringe.position.z = tipTarget.z + Math.cos(k * Math.PI * 2) * 0.07;
-        } else if (pastePattern === 'spread') {
-          syringe.position.x = tipTarget.x + (k - 0.5) * 0.16;
-          syringe.position.z = tipTarget.z + Math.sin(k * Math.PI * 4) * 0.07;
-        }
-        syringe.position.y = tipTarget.y + 0.02 + 0.05 * k;
+      await runPasteBrush({
+        scene,
+        camera,
+        renderer,
+        syringe,
+        pasteGroup: part.group,
+        targetPos: part.pos,
+        audio,
+        ui,
+        particles,
       });
-      particles.snapFX(part.pos);
-      sfx.click();
-      await tween(450, (k) => {
-        syringe.position.y = tipTarget.y + 0.07 + k * 1.4;
-        syringe.scale.setScalar(Math.max(0.001, 1 - k));
-      }, ease.inCubic);
-      scene.remove(syringe);
-      plunger.position.y = 0.3;
     } else if (step.id === 'cpu') {
-      ui.setHint('🔓 Opening socket retention lever...');
+      const leverPos = new V3(part.pos.x + 0.34, part.pos.y + 0.04, part.pos.z + 0.25);
+      await waitForLatchClick({
+        scene,
+        camera,
+        renderer,
+        ui,
+        positions: [leverPos],
+        radius: 0.13,
+        hint: '🔓 Click the glowing socket lever to open the CPU retention frame',
+      });
       await toggleCpuLever(parts.mb.group, true, audio);
-      await wait(140);
+      await wait(120);
       await flyIn(part.group, part.pos, step.lift);
       sfx.click();
       particles.snapFX(part.pos);
       await bounce(part.group, part.pos);
-      ui.setHint('🔒 Locking CPU retention lever...');
+      await waitForLatchClick({
+        scene,
+        camera,
+        renderer,
+        ui,
+        positions: [leverPos],
+        radius: 0.13,
+        hint: '🔒 Click the glowing socket lever to clamp & lock the CPU in place',
+      });
       await toggleCpuLever(parts.mb.group, false, audio);
     } else if (step.custom === 'ram') {
-      ui.setHint('🔓 Opening DIMM slot clips...');
+      const clipPositions = [
+        new V3(part.pos.x, part.pos.y + 0.08, part.pos.z - 0.67),
+        new V3(part.pos.x, part.pos.y + 0.08, part.pos.z + 0.67),
+      ];
+      await waitForLatchClick({
+        scene,
+        camera,
+        renderer,
+        ui,
+        positions: clipPositions,
+        radius: 0.15,
+        hint: '🔓 Click the glowing DIMM clips to open the RAM slots',
+      });
       await toggleRamClips(parts.mb.group, true, audio);
       const g = part.group;
       g.position.copy(part.pos);
@@ -301,6 +309,15 @@ export function createController({
         particles.snapFX(part.pos.clone().add(new V3(stick.position.x, 0.45, 0)));
         await wait(220);
       }
+      await waitForLatchClick({
+        scene,
+        camera,
+        renderer,
+        ui,
+        positions: clipPositions,
+        radius: 0.15,
+        hint: '🔒 Click the glowing DIMM clips to lock the RAM sticks',
+      });
       await toggleRamClips(parts.mb.group, false, audio);
     } else if (step.id === 'ssd') {
       scene.add(part.group);
