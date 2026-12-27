@@ -36,3 +36,13 @@ Just open `index.html` in any modern web browser—everything (including Three.j
 - **Click** the floating part (or press the main button / `Space` / `Enter`) to install it
 - **Drag** to rotate · **Scroll / pinch** to zoom
 - **🎥** Reset camera · **🔊** Toggle sound · **💥 Explode** (available after completing the build)
+
+## Future Vision
+
+This prototype is the first step toward a full **PC Builder Simulator** focused on deep, stress-free learning. Planned ideas include:
+
+- **More detailed 3D models** (importing higher-detail `.glb` assets created in Blender)
+- **More hardware choices** (different cases, motherboards, GPUs, coolers, and storage types)
+- **Cause-and-effect experiments** (seeing what happens if you forget thermal paste, mismatch parts, or change airflow)
+- **Additional learning modules** beyond PCs (such as an animated 4-stroke car engine)
+
