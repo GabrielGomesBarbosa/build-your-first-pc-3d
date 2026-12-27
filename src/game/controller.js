@@ -288,6 +288,7 @@ export function createController({
         await wait(180);
       }
     } else if (step.custom === 'power') {
+      if (peripherals.externalCables) peripherals.externalCables.visible = true;
       await tween(150, (k) => (powerBtn.position.y = 1.73 - 0.02 * Math.sin(Math.PI * k)));
       sfx.power();
       particles.emit(powerBtn.position, 30);

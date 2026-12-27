@@ -271,11 +271,13 @@ export function buildPeripherals({ materials, createRGBMat }) {
   mouse.add(box(0.32, 0.016, 0.02, createRGBMat(0.55), 0, 0.04, 0.305));
   g.add(mouse);
 
-  // --- External Rear Cables ---
+  // --- External Rear Cables (hidden until PC is fully built and powered ON!) ---
+  const externalCables = new THREE.Group();
+  externalCables.visible = false;
   const extMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.78 });
 
-  const acPlug = box(0.24, 0.15, 0.21, materials.black, -3.11, 0.29, 2.29, 0.015);
-  g.add(acPlug);
+  // 1. AC Power Cord -> PSU rear C14 inlet cutout (-3.02, 0.29, 2.29)
+  externalCables.add(box(0.24, 0.15, 0.21, materials.black, -3.11, 0.29, 2.29, 0.015));
   const acCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.2, 0.29, 2.29),
     new THREE.Vector3(-3.8, 0.18, 2.25),
@@ -283,28 +285,34 @@ export function buildPeripherals({ materials, createRGBMat }) {
     new THREE.Vector3(-4.9, -0.08, -1.2),
     new THREE.Vector3(-4.6, -0.08, -3.6),
   ]);
-  g.add(shadowify(new THREE.Mesh(new THREE.TubeGeometry(acCurve, 48, 0.035, 10, false), extMat)));
+  externalCables.add(shadowify(new THREE.Mesh(new THREE.TubeGeometry(acCurve, 48, 0.035, 10, false), extMat)));
 
-  const dpPlug = box(0.2, 0.08, 0.14, materials.black, -3.08, 0.7, -0.75, 0.01);
-  g.add(dpPlug);
+  // 2. DisplayPort Cable -> exact gap between PCIe bars 0 & 1 (-0.90 & -0.68 => center z=-0.79)
+  externalCables.add(box(0.2, 0.08, 0.12, materials.black, -3.08, 0.7, -0.79, 0.01));
   const dpCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.16, 0.7, -0.75),
+    new THREE.Vector3(-3.16, 0.7, -0.79),
     new THREE.Vector3(-3.8, 0.45, -1.4),
     new THREE.Vector3(-3.5, -0.06, -3.2),
     new THREE.Vector3(0.4, -0.06, -3.45),
     new THREE.Vector3(4.2, 0.15, -3.0),
     new THREE.Vector3(5.2, 1.0, -2.2),
   ]);
-  g.add(shadowify(new THREE.Mesh(new THREE.TubeGeometry(dpCurve, 64, 0.024, 8, false), extMat)));
+  externalCables.add(shadowify(new THREE.Mesh(new THREE.TubeGeometry(dpCurve, 64, 0.024, 8, false), extMat)));
 
+  // 3. Keyboard USB Cable -> motherboard rear I/O cutout (-3.03, 0.34, -1.78)
+  externalCables.add(box(0.18, 0.06, 0.1, materials.black, -3.08, 0.34, -1.78, 0.008));
   const kbCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(4.65, -0.04, 0.48),
     new THREE.Vector3(4.2, -0.09, -0.8),
     new THREE.Vector3(3.75, -0.09, -2.85),
-    new THREE.Vector3(-0.2, -0.09, -3.3),
-    new THREE.Vector3(-3.2, -0.05, -2.75),
+    new THREE.Vector3(-0.2, -0.09, -3.35),
+    new THREE.Vector3(-3.65, -0.06, -2.85),
+    new THREE.Vector3(-3.45, 0.25, -1.95),
+    new THREE.Vector3(-3.14, 0.34, -1.78),
   ]);
-  g.add(shadowify(new THREE.Mesh(new THREE.TubeGeometry(kbCurve, 48, 0.016, 8, false), extMat)));
+  externalCables.add(shadowify(new THREE.Mesh(new THREE.TubeGeometry(kbCurve, 56, 0.016, 8, false), extMat)));
 
-  return { group: g, screenMat, monLed, screenCtrl };
+  g.add(externalCables);
+
+  return { group: g, screenMat, monLed, screenCtrl, externalCables };
 }
