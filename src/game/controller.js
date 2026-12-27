@@ -1,6 +1,7 @@
 import { PARTS_INFO } from '../config/partsInfo.js';
 import { BUILD_STEPS, OVERVIEW_CAM } from '../config/steps.js';
 import { ease, tween, wait } from '../core/tween.js';
+import { createDragController } from './dragController.js';
 
 /**
  * Coordinates game state, part installation animations, raycasting, and explore/explode mode.
@@ -19,9 +20,21 @@ export function createController({
   rgbMats,
   rgbHalos,
 }) {
-  const { scene, camera, renderer, glowA, glowB, flyCam } = sceneCtx;
+  const { scene, camera, renderer, controls, glowA, glowB, flyCam } = sceneCtx;
   const { sfx } = audio;
   const V3 = THREE.Vector3;
+  const dragCtrl = createDragController({ camera, renderer, controls });
+
+  const SNAP_RADIUS = {
+    mb: 0.95,
+    cpu: 0.55,
+    paste: 0.55,
+    cooler: 0.72,
+    ram: 0.65,
+    ssd: 0.55,
+    gpu: 0.95,
+    psu: 0.85,
+  };
 
   let state = 'intro';
   let stepIndex = -1;
@@ -29,11 +42,16 @@ export function createController({
   let floatBase = null;
   let floatRot = null;
   let ghost = null;
+  let inSnapZone = false;
+  let isReturning = false;
   let fanSpeed = 0;
   let rgbLevel = 0.08;
   let haloOpacity = 0.0;
   let highlight = null;
   let exploded = false;
+
+  const GHOST_COLOR_IDLE = new THREE.Color(0x00e5ff);
+  const GHOST_COLOR_READY = new THREE.Color(0x22c55e);
 
   const ghostMat = new THREE.MeshBasicMaterial({
     color: 0x00e5ff,
@@ -60,6 +78,11 @@ export function createController({
   function beginStep(i) {
     stepIndex = i;
     state = 'await';
+    inSnapZone = false;
+    isReturning = false;
+    ghostMat.color.copy(GHOST_COLOR_IDLE);
+    dragCtrl.clear();
+
     const step = BUILD_STEPS[i];
     const part = parts[step.id];
 
@@ -73,7 +96,7 @@ export function createController({
         ? 'Press the button to route and plug in the power cables'
         : step.custom === 'power'
           ? 'Press the glowing power button on the case (or the button below)'
-          : '✨ Click the floating part, or press the button. The blue ghost shows where it goes.'
+          : '✋ Drag the floating part onto the glowing target (it turns green when close!) · or press the button below.'
     );
     ui.setMainButton(`${step.action} ✨`);
 
@@ -93,6 +116,33 @@ export function createController({
     ghost = makeGhost(part.group, part.pos);
     sfx.whoosh();
     tween(600, (k) => floatObj && floatObj.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
+
+    dragCtrl.enable({
+      obj: floatObj,
+      homePos: floatBase,
+      homeRot: floatRot,
+      targetPos: part.pos,
+      lift: step.lift || 0.5,
+      snapRadius: SNAP_RADIUS[step.id] || 0.7,
+      onProximity: (proximity, ready) => {
+        inSnapZone = ready;
+        ghostMat.color.lerpColors(GHOST_COLOR_IDLE, GHOST_COLOR_READY, ready ? 1 : proximity * 0.45);
+        if (ready) {
+          ui.setHint('✅ Release now to snap it into place!');
+        } else {
+          ui.setHint('✋ Keep dragging toward the glowing target until it turns green.');
+        }
+      },
+      onSnap: () => installCurrent(),
+      onClickFallback: () => installCurrent(),
+      onCancel: () => {
+        isReturning = true;
+        inSnapZone = false;
+        ghostMat.color.copy(GHOST_COLOR_IDLE);
+        ui.setHint('↩️ Almost! Try dragging it onto the glowing blue slot.');
+        setTimeout(() => (isReturning = false), 420);
+      },
+    });
   }
 
   async function flyIn(obj, target, lift) {
@@ -129,6 +179,10 @@ export function createController({
   async function installCurrent() {
     if (state !== 'await') return;
     state = 'installing';
+    dragCtrl.clear();
+    inSnapZone = false;
+    isReturning = false;
+    ghostMat.color.copy(GHOST_COLOR_IDLE);
     ui.setMainButton('…', false);
     ui.setHint('');
 
@@ -321,6 +375,7 @@ export function createController({
     downAt = [e.clientX, e.clientY];
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
+    if (dragCtrl.isActive()) return;
     if (state !== 'await' && state !== 'explore') {
       renderer.domElement.style.cursor = '';
       return;
@@ -329,6 +384,7 @@ export function createController({
     renderer.domElement.style.cursor = raycaster.intersectObjects(clickTargets(), true).length ? 'pointer' : '';
   });
   renderer.domElement.addEventListener('pointerup', (e) => {
+    if (dragCtrl.isActive()) return;
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
     setPointer(e);
     const hit = raycaster.intersectObjects(clickTargets(), true)[0];
@@ -358,13 +414,15 @@ export function createController({
   });
 
   function update(dt, time) {
-    if (floatObj && state === 'await') {
+    if (floatObj && state === 'await' && !dragCtrl.isDragging() && !isReturning) {
       floatObj.position.copy(floatBase);
       floatObj.position.y += Math.sin(time * 2) * 0.06;
       floatObj.rotation.set(floatRot.x, floatRot.y + Math.sin(time * 0.8) * 0.3, floatRot.z);
     }
 
-    ghostMat.opacity = 0.12 + 0.2 * (0.5 + 0.5 * Math.sin(time * 4));
+    ghostMat.opacity = inSnapZone
+      ? 0.42 + 0.14 * Math.sin(time * 7)
+      : 0.12 + 0.2 * (0.5 + 0.5 * Math.sin(time * 4));
     const awaitingPower = state === 'await' && BUILD_STEPS[stepIndex].custom === 'power';
     pbRing.material.emissiveIntensity = awaitingPower ? 1.1 + Math.sin(time * 5) : rgbLevel > 0.5 ? 2.1 : 0.35;
 
