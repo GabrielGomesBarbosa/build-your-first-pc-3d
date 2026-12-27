@@ -70,10 +70,10 @@ export const SCREW_TARGETS = {
     { pos: toWorld(0.22, 0.096, 0.42), normal: new V3(0, 1, 0), radius: 0.075 },
   ],
   psu: [
-    { pos: new V3(-3.068, 0.1, 1.68), normal: new V3(-1, 0, 0), radius: 0.072 },
-    { pos: new V3(-3.068, 0.62, 1.68), normal: new V3(-1, 0, 0), radius: 0.072 },
-    { pos: new V3(-3.068, 0.1, 2.42), normal: new V3(-1, 0, 0), radius: 0.072 },
-    { pos: new V3(-3.068, 0.62, 2.42), normal: new V3(-1, 0, 0), radius: 0.072 },
+    { pos: new V3(-3.066, 0.055, 1.615), normal: new V3(-1, 0, 0), radius: 0.058 },
+    { pos: new V3(-3.066, 0.71, 1.615), normal: new V3(-1, 0, 0), radius: 0.058 },
+    { pos: new V3(-3.066, 0.055, 2.485), normal: new V3(-1, 0, 0), radius: 0.058 },
+    { pos: new V3(-3.066, 0.71, 2.485), normal: new V3(-1, 0, 0), radius: 0.058 },
   ],
   panel: [
     { pos: new V3(-2.82, 1.748, -2.52), normal: new V3(0, 1, 0), radius: 0.115 },
