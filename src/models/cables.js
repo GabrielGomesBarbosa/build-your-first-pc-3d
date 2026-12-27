@@ -174,5 +174,11 @@ export function buildCables({ materials }) {
     });
   });
 
+  g.userData.setTheme = ({ colorA, colorB, comb }) => {
+    strandMatA.color.setHex(colorA);
+    strandMatB.color.setHex(colorB);
+    combMat.color.setHex(comb);
+  };
+
   return g;
 }

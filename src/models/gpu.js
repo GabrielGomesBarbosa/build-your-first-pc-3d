@@ -10,6 +10,10 @@ export function buildGPU({ materials, createRGBMat, createRGBHalo, rotors }) {
   const L = 2.7;
   const H = 1.05;
 
+  // Dedicated clonable materials so GPU finish can be customized live
+  const shroudMat = materials.shroud.clone();
+  const backplateMat = materials.gun.clone();
+
   // Inner GPU PCB with high-detail PBR trace texture
   const sideMat = materials.slot;
   const pcb = new THREE.Mesh(new THREE.BoxGeometry(L - 0.05, H, 0.03), [
@@ -24,7 +28,7 @@ export function buildGPU({ materials, createRGBMat, createRGBHalo, rotors }) {
   g.add(box(1.25, 0.1, 0.028, materials.gold, -0.33, -0.03, 0));
 
   // Brushed gunmetal backplate with ventilation slits
-  g.add(box(L, H, 0.025, materials.gun, 0, H / 2, -0.035, 0.01));
+  g.add(box(L, H, 0.025, backplateMat, 0, H / 2, -0.035, 0.01));
   const slits = [];
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 6; c++) slits.push([0.35 + c * 0.14, 0.3 + r * 0.15, -0.049]);
@@ -51,12 +55,12 @@ export function buildGPU({ materials, createRGBMat, createRGBHalo, rotors }) {
 
   // Shroud frame with powder-coated finish
   g.add(
-    box(L, 0.1, 0.14, materials.shroud, 0, H - 0.05, 0.36, 0.02),
-    box(L, 0.1, 0.14, materials.shroud, 0, 0.05, 0.36, 0.02),
-    box(0.12, H, 0.14, materials.shroud, L / 2 - 0.06, H / 2, 0.36, 0.02),
-    box(0.12, H, 0.14, materials.shroud, -L / 2 + 0.06, H / 2, 0.36, 0.02)
+    box(L, 0.1, 0.14, shroudMat, 0, H - 0.05, 0.36, 0.02),
+    box(L, 0.1, 0.14, shroudMat, 0, 0.05, 0.36, 0.02),
+    box(0.12, H, 0.14, shroudMat, L / 2 - 0.06, H / 2, 0.36, 0.02),
+    box(0.12, H, 0.14, shroudMat, -L / 2 + 0.06, H / 2, 0.36, 0.02)
   );
-  [-0.425, 0.425].forEach((x) => g.add(box(0.05, H, 0.12, materials.shroud, x, H / 2, 0.36)));
+  [-0.425, 0.425].forEach((x) => g.add(box(0.05, H, 0.12, shroudMat, x, H / 2, 0.36)));
   g.add(
     box(L * 0.92, 0.014, 0.012, materials.alu, 0, H - 0.12, 0.435),
     box(L * 0.92, 0.014, 0.012, materials.alu, 0, 0.12, 0.435)
@@ -90,6 +94,11 @@ export function buildGPU({ materials, createRGBMat, createRGBHalo, rotors }) {
   [0.25, 0.45, 0.65, 0.85].forEach((y) => {
     g.add(box(0.02, 0.08, 0.14, materials.matte, -L / 2 - 0.04, y, 0.18));
   });
+
+  g.userData.setFinish = ({ shroudColor, backplateColor }) => {
+    shroudMat.color.setHex(shroudColor);
+    backplateMat.color.setHex(backplateColor);
+  };
 
   return g;
 }

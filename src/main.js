@@ -14,6 +14,7 @@ import { buildPeripherals } from './models/peripherals.js';
 import { buildPSU } from './models/psu.js';
 import { buildWorkbench } from './models/workbench.js';
 import { createController } from './game/controller.js';
+import { createStyleCustomizer } from './game/styleCustomizer.js';
 import { createUI } from './game/ui.js';
 
 const V3 = THREE.Vector3;
@@ -55,7 +56,7 @@ registerPart('cables', buildCables(buildDeps), new V3(0, 0, 0), new V3(0, 0, 0))
 registerPart('panel', buildSidePanel(buildDeps), new V3(0, 1.725, 0), new V3(0, 2.8, 0));
 const syringe = buildSyringe(buildDeps);
 
-// Game controller
+// Game controller & live style customizer
 const controller = createController({
   sceneCtx,
   audio,
@@ -70,6 +71,12 @@ const controller = createController({
   rotors,
   rgbMats,
   rgbHalos,
+});
+
+createStyleCustomizer({
+  gpuGroup: parts.gpu.group,
+  cablesGroup: parts.cables.group,
+  onRgbThemeChange: (theme) => controller.setRgbTheme(theme),
 });
 
 // Intro camera glide & render loop

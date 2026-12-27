@@ -37,6 +37,7 @@ export function createController({
   let fanSpeed = 0;
   let rgbLevel = 0.08;
   let haloOpacity = 0.0;
+  let rgbTheme = { mode: 'rainbow' };
   let highlight = null;
   let exploded = false;
 
@@ -435,21 +436,28 @@ export function createController({
         : 0.35;
 
     rotors.forEach((r) => (r.rotation.z += fanSpeed * dt));
+    const isSolid = rgbTheme.mode === 'solid';
     rgbMats.forEach((m) => {
-      m.emissive.setHSL((time * 0.07 + m.userData.off) % 1, 0.92, 0.56);
+      const hue = isSolid ? rgbTheme.hue : (time * 0.07 + m.userData.off) % 1;
+      m.emissive.setHSL(hue, 0.92, 0.56);
       m.emissiveIntensity = rgbLevel;
     });
     rgbHalos.forEach((s) => {
-      s.material.color.setHSL((time * 0.07 + s.userData.off) % 1, 0.95, 0.6);
+      const hue = isSolid ? rgbTheme.hue : (time * 0.07 + s.userData.off) % 1;
+      s.material.color.setHSL(hue, 0.95, 0.6);
       s.material.opacity = haloOpacity;
     });
     if (rgbLevel > 0.5) {
-      glowA.color.setHSL((time * 0.07) % 1, 1, 0.6);
-      glowB.color.setHSL((time * 0.07 + 0.4) % 1, 1, 0.6);
+      glowA.color.setHSL(isSolid ? rgbTheme.hue : (time * 0.07) % 1, 1, 0.6);
+      glowB.color.setHSL(isSolid ? rgbTheme.hue : (time * 0.07 + 0.4) % 1, 1, 0.6);
     }
     if (highlight) highlight.update();
   }
 
+  function setRgbTheme(theme) {
+    rgbTheme = theme || { mode: 'rainbow' };
+  }
+
   ui.renderList(0, 'await');
-  return { update };
+  return { update, setRgbTheme };
 }
