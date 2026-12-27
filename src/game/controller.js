@@ -288,16 +288,21 @@ export function createController({
         },
         ease.inOut
       );
-      await wait(1700);
+      await wait(900);
       sfx.beep();
-      tween(650, (k) => {
-        peripherals.screenMat.emissiveIntensity = 0.95 * k;
-        peripherals.monLed.material.emissiveIntensity = 1.8 * k;
-      }, ease.outCubic);
-      await wait(400);
+      peripherals.monLed.material.emissiveIntensity = 1.8;
+      peripherals.screenMat.emissiveIntensity = 0.96;
+      // Phase 1: BIOS POST checklist
+      await tween(1500, (k) => peripherals.screenCtrl.drawBios(k), ease.linear);
+      await wait(250);
+      // Phase 2: OS Loading screen with spinner & progress bar
+      await tween(2200, (k) => peripherals.screenCtrl.drawLoading(k), ease.inOut);
+      await wait(180);
+      // Phase 3: Desktop Hardware Monitor
+      peripherals.screenCtrl.drawDesktop();
       sfx.fanfare();
       particles.launchConfetti();
-      ui.toast("🎉 It's alive! Look at your monitor!");
+      ui.toast("🎉 It's alive! OS booted on your monitor!");
     } else {
       await flyIn(part.group, part.pos, step.lift);
       sfx.click();
