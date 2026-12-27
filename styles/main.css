@@ -671,3 +671,54 @@ body {
     display: block;
   }
 }
+
+/* Thermal paste pattern picker */
+.paste-picker {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  z-index: 24;
+  border-radius: 999px;
+}
+
+.paste-picker.hidden {
+  display: none;
+}
+
+.paste-picker-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.paste-opt {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--foreground);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+
+.paste-opt:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.paste-opt.active {
+  background: rgba(0, 229, 255, 0.18);
+  border-color: var(--accent);
+  color: #e0f9ff;
+}

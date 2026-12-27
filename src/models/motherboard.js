@@ -45,7 +45,13 @@ export function buildMotherboard({ materials, createRGBMat }) {
     box(0.62, 0.022, 0.05, materials.steel, S.x, 0.072, S.z + 0.28),
     box(0.05, 0.022, 0.5, materials.steel, S.x - 0.29, 0.072, S.z)
   );
-  g.add(cyl(0.013, 0.62, materials.steel, S.x + 0.34, 0.072, S.z, 'z', 8));
+  // Pivoted CPU socket retention lever (swings open/shut during CPU install)
+  const leverPivot = new THREE.Group();
+  leverPivot.position.set(S.x + 0.34, 0.072, S.z - 0.31);
+  leverPivot.add(cyl(0.013, 0.62, materials.steel, 0, 0, 0.31, 'z', 8));
+  leverPivot.add(box(0.06, 0.016, 0.016, materials.steel, -0.025, 0, 0.62));
+  g.add(leverPivot);
+  g.userData.socketLever = leverPivot;
   const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.005, 3), materials.gold);
   tri.position.set(S.x - 0.25, 0.063, S.z + 0.25);
   g.add(tri);
@@ -96,14 +102,21 @@ export function buildMotherboard({ materials, createRGBMat }) {
     g.add(box(0.04, w * 0.5, w, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), -1.225, y, z));
   });
 
-  // 4 DDR5 DIMM slots
+  // 4 DDR5 DIMM slots with pivoted locking clips on both ends
+  const ramClips = [];
   [0.52, 0.65, 0.78, 0.91].forEach((x) => {
     g.add(box(0.07, 0.09, 1.3, materials.slot, x, 0.075, -0.7));
-    g.add(
-      box(0.075, 0.11, 0.06, materials.slotLight, x, 0.085, -1.37),
-      box(0.075, 0.11, 0.06, materials.slotLight, x, 0.085, -0.03)
-    );
+    const clipBack = new THREE.Group();
+    clipBack.position.set(x, 0.055, -1.36);
+    clipBack.add(box(0.075, 0.11, 0.06, materials.slotLight, 0, 0.045, -0.01));
+    g.add(clipBack);
+    const clipFront = new THREE.Group();
+    clipFront.position.set(x, 0.055, -0.04);
+    clipFront.add(box(0.075, 0.11, 0.06, materials.slotLight, 0, 0.045, 0.01));
+    g.add(clipFront);
+    ramClips.push({ mesh: clipBack, openRot: -0.58 }, { mesh: clipFront, openRot: 0.58 });
   });
+  g.userData.ramClips = ramClips;
 
   // Power & SATA connectors
   g.add(box(0.12, 0.13, 0.5, materials.black, 1.12, 0.095, -0.55));

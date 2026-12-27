@@ -48,12 +48,51 @@ export function buildCPU({ materials }) {
 
 export function buildPaste({ materials }) {
   const g = new THREE.Group();
-  const geo = new THREE.SphereGeometry(0.072, 24, 16);
-  geo.scale(1, 0.36, 1);
-  const blob = new THREE.Mesh(geo, materials.paste);
+
+  // Pattern 1: Pea / center drop
+  const peaGroup = new THREE.Group();
+  const peaGeo = new THREE.SphereGeometry(0.072, 24, 16);
+  peaGeo.scale(1, 0.36, 1);
+  const blob = new THREE.Mesh(peaGeo, materials.paste);
   blob.position.y = 0.012;
   blob.castShadow = true;
-  g.add(blob);
+  peaGroup.add(blob);
+
+  // Pattern 2: X-pattern (two crossed tapered beads)
+  const crossGroup = new THREE.Group();
+  [-Math.PI / 4, Math.PI / 4].forEach((rot) => {
+    const lineGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.25, 14);
+    lineGeo.rotateZ(Math.PI / 2);
+    lineGeo.scale(1, 0.55, 1);
+    const bar = new THREE.Mesh(lineGeo, materials.paste);
+    bar.rotation.y = rot;
+    bar.position.y = 0.01;
+    bar.castShadow = true;
+    crossGroup.add(bar);
+  });
+  const centerJoin = new THREE.Mesh(new THREE.SphereGeometry(0.025, 14, 10), materials.paste);
+  centerJoin.scale.set(1, 0.5, 1);
+  centerJoin.position.y = 0.012;
+  crossGroup.add(centerJoin);
+
+  // Pattern 3: Uniform spatula spread film covering IHS
+  const spreadGroup = new THREE.Group();
+  const film = box(0.28, 0.012, 0.25, materials.paste, 0, 0.008, 0, 0.005);
+  film.castShadow = true;
+  spreadGroup.add(film);
+
+  const patterns = { pea: peaGroup, cross: crossGroup, spread: spreadGroup };
+  Object.values(patterns).forEach((p) => g.add(p));
+
+  function setPattern(name) {
+    Object.entries(patterns).forEach(([k, p]) => {
+      p.visible = k === name;
+    });
+  }
+  setPattern('pea');
+
+  g.userData.patterns = patterns;
+  g.userData.setPattern = setPattern;
   return g;
 }
 

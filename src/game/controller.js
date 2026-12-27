@@ -1,6 +1,8 @@
 import { PARTS_INFO } from '../config/partsInfo.js';
 import { BUILD_STEPS, OVERVIEW_CAM } from '../config/steps.js';
 import { ease, tween, wait } from '../core/tween.js';
+import { seatM2AtAngle, toggleCpuLever, toggleRamClips } from './latches.js';
+import { createScrewManager, SCREW_TARGETS } from './screws.js';
 import { createSlotInteraction } from './slotInteraction.js';
 
 /**
@@ -29,10 +31,12 @@ export function createController({
   const { sfx } = audio;
   const V3 = THREE.Vector3;
   const slotCtrl = createSlotInteraction({ camera, renderer });
+  const screwCtrl = createScrewManager({ scene, camera, renderer, audio, particles, ui });
 
   let state = 'intro'; // 'intro' | 'pick' | 'place' | 'installing' | 'explore'
   let stepIndex = 0; // Index of next step to install
   let selectedId = null;
+  let pastePattern = 'pea';
   let ghost = null;
   let slotHovered = false;
   let fanSpeed = 0;
@@ -94,6 +98,8 @@ export function createController({
 
   function enterPickPhase() {
     slotCtrl.clear();
+    screwCtrl.cancel();
+    ui.hidePastePicker();
     clearGhost();
     selectedId = null;
 
@@ -129,12 +135,21 @@ export function createController({
     selectedId = id;
     state = 'place';
     slotCtrl.clear();
+    screwCtrl.cancel();
+    ui.hidePastePicker();
     clearGhost();
 
     const part = parts[step.id];
     ui.renderCard(step.id, { kicker: `Step ${stepIndex + 1} of ${BUILD_STEPS.length}` });
     flyCam(...step.cam, 1000);
     sfx.whoosh();
+
+    if (step.custom === 'paste') {
+      ui.showPastePicker(pastePattern, (pat) => {
+        pastePattern = pat;
+        part.group.userData.setPattern?.(pat);
+      });
+    }
 
     if (step.custom === 'power') {
       ui.setHint('⏻ Click the glowing power button on the front-right edge of the case!');
@@ -175,7 +190,11 @@ export function createController({
 
     // Standard physical component: highlight exact target slot directly on the PC
     ghost = makeGhost(part.group, part.pos);
-    ui.setHint(`📍 Click the glowing ${PARTS_INFO[step.id].name} slot on the PC to install it (drag anywhere else to rotate).`);
+    ui.setHint(
+      step.custom === 'paste'
+        ? '🧴 Choose a pattern below, then click the glowing CPU top to apply thermal paste!'
+        : `📍 Click the glowing ${PARTS_INFO[step.id].name} slot on the PC to install it (drag anywhere else to rotate).`
+    );
     slotCtrl.enable(ghost, {
       onHover: (hover) => {
         slotHovered = hover;
@@ -217,6 +236,7 @@ export function createController({
     if (state !== 'place') return;
     state = 'installing';
     slotCtrl.clear();
+    ui.hidePastePicker();
     clearGhost();
     ui.setHint('');
 
@@ -224,6 +244,7 @@ export function createController({
     const part = parts[step.id];
 
     if (step.custom === 'paste') {
+      part.group.userData.setPattern?.(pastePattern);
       const tipTarget = part.pos.clone().add(new V3(0, 0.05, 0));
       syringe.position.copy(tipTarget.clone().add(new V3(0, 0.45, 0)));
       syringe.rotation.set(0.18, 0, 0.32);
@@ -240,6 +261,13 @@ export function createController({
       await tween(900, (k) => {
         part.group.scale.setScalar(Math.max(0.001, k));
         plunger.position.y = 0.3 - 0.12 * k;
+        if (pastePattern === 'cross') {
+          syringe.position.x = tipTarget.x + Math.sin(k * Math.PI * 2) * 0.07;
+          syringe.position.z = tipTarget.z + Math.cos(k * Math.PI * 2) * 0.07;
+        } else if (pastePattern === 'spread') {
+          syringe.position.x = tipTarget.x + (k - 0.5) * 0.16;
+          syringe.position.z = tipTarget.z + Math.sin(k * Math.PI * 4) * 0.07;
+        }
         syringe.position.y = tipTarget.y + 0.02 + 0.05 * k;
       });
       particles.snapFX(part.pos);
@@ -250,7 +278,19 @@ export function createController({
       }, ease.inCubic);
       scene.remove(syringe);
       plunger.position.y = 0.3;
+    } else if (step.id === 'cpu') {
+      ui.setHint('🔓 Opening socket retention lever...');
+      await toggleCpuLever(parts.mb.group, true, audio);
+      await wait(140);
+      await flyIn(part.group, part.pos, step.lift);
+      sfx.click();
+      particles.snapFX(part.pos);
+      await bounce(part.group, part.pos);
+      ui.setHint('🔒 Locking CPU retention lever...');
+      await toggleCpuLever(parts.mb.group, false, audio);
     } else if (step.custom === 'ram') {
+      ui.setHint('🔓 Opening DIMM slot clips...');
+      await toggleRamClips(parts.mb.group, true, audio);
       const g = part.group;
       g.position.copy(part.pos);
       scene.add(g);
@@ -259,8 +299,15 @@ export function createController({
         await tween(260, (k) => (stick.position.y = 0.65 * (1 - k)), ease.inCubic);
         sfx.click();
         particles.snapFX(part.pos.clone().add(new V3(stick.position.x, 0.45, 0)));
-        await wait(240);
+        await wait(220);
       }
+      await toggleRamClips(parts.mb.group, false, audio);
+    } else if (step.id === 'ssd') {
+      scene.add(part.group);
+      ui.setHint('📐 Inserting M.2 SSD at 20° angle and pressing flat...');
+      await seatM2AtAngle(part.group, part.pos, audio);
+      particles.snapFX(part.pos);
+      await screwCtrl.runScrewStep(SCREW_TARGETS.ssd, { label: 'Secure M.2 SSD' });
     } else if (step.custom === 'cables') {
       scene.add(part.group);
       for (const cable of part.group.userData.cables) {
@@ -322,6 +369,20 @@ export function createController({
       sfx.click();
       particles.snapFX(part.pos);
       await bounce(part.group, part.pos);
+
+      // Run interactive screw-tightening sub-steps where real PCs use screws
+      if (SCREW_TARGETS[step.id]) {
+        if (step.id === 'psu') {
+          flyCam([-5.6, 1.8, 3.6], [-2.8, 0.38, 2.05], 850);
+        }
+        const screwLabels = {
+          mb: 'Tighten motherboard standoffs',
+          gpu: 'Fasten GPU bracket screws',
+          psu: 'Tighten rear PSU screws',
+          panel: 'Fasten side panel thumbscrews',
+        };
+        await screwCtrl.runScrewStep(SCREW_TARGETS[step.id], { label: screwLabels[step.id] });
+      }
     }
 
     if (part) part.installed = true;
@@ -469,6 +530,7 @@ export function createController({
       glowB.color.setHSL(isSolid ? rgbTheme.hue : (time * 0.07 + 0.4) % 1, 1, 0.6);
     }
     if (highlight) highlight.update();
+    screwCtrl.update(time);
   }
 
   function setRgbTheme(theme) {

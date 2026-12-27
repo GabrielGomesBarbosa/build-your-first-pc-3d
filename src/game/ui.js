@@ -11,6 +11,7 @@ export function createUI() {
     card: $('card'),
     main: $('btnMain'),
     hint: $('hint'),
+    pastePicker: $('pastePicker'),
     tray: $('partsTray'),
     toast: $('toast'),
     list: $('stepList'),
@@ -111,5 +112,44 @@ export function createUI() {
     el.hint.textContent = text;
   }
 
-  return { el, renderCard, renderList, renderTray, setProgress, toast, setMainButton, setHint };
+  function showPastePicker(activePattern, onSelect) {
+    const opts = [
+      { id: 'pea', label: '● Pea drop', tip: 'Classic, even pressure' },
+      { id: 'cross', label: '✕ X-pattern', tip: 'Great for large IHS' },
+      { id: 'spread', label: '■ Full spread', tip: 'Maximum coverage' },
+    ];
+    el.pastePicker.innerHTML =
+      '<span class="paste-picker-label">Pattern:</span>' +
+      opts
+        .map(
+          (o) =>
+            `<button type="button" class="paste-opt${o.id === activePattern ? ' active' : ''}" data-pat="${o.id}" title="${o.tip}">${o.label}</button>`
+        )
+        .join('');
+    el.pastePicker.querySelectorAll('.paste-opt').forEach((btn) => {
+      btn.onclick = () => {
+        const pat = btn.dataset.pat;
+        el.pastePicker.querySelectorAll('.paste-opt').forEach((b) => b.classList.toggle('active', b.dataset.pat === pat));
+        if (onSelect) onSelect(pat);
+      };
+    });
+    el.pastePicker.classList.remove('hidden');
+  }
+
+  function hidePastePicker() {
+    el.pastePicker.classList.add('hidden');
+  }
+
+  return {
+    el,
+    renderCard,
+    renderList,
+    renderTray,
+    setProgress,
+    toast,
+    setMainButton,
+    setHint,
+    showPastePicker,
+    hidePastePicker,
+  };
 }
