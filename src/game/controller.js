@@ -1,6 +1,7 @@
 import { PARTS_INFO } from '../config/partsInfo.js';
 import { BUILD_STEPS, OVERVIEW_CAM } from '../config/steps.js';
 import { ease, tween, wait } from '../core/tween.js';
+import { runInteractiveCables } from './cableConnect.js';
 import { seatM2AtAngle, toggleCpuLever, toggleRamClips, waitForLatchClick } from './latches.js';
 import { runPasteBrush } from './pasteBrush.js';
 import { createScrewManager, SCREW_TARGETS } from './screws.js';
@@ -160,7 +161,7 @@ export function createController({
           ui.setHint(
             hover
               ? '✅ Click to power on your PC!'
-              : '⏻ Click the glowing power button on the front-right edge of the case!'
+              : '⏻ Click the glowing power button on the front panel of the case!'
           );
         },
         onInstall: () => installCurrent(),
@@ -170,22 +171,8 @@ export function createController({
     }
 
     if (step.custom === 'cables') {
-      ghost = cableTarget;
-      scene.add(ghost);
-      ui.setHint('🔌 Click the glowing modular sockets on the PSU to connect all 3 cables!');
-      slotCtrl.enable(ghost, {
-        onHover: (hover) => {
-          slotHovered = hover;
-          ghostMat.color.copy(hover ? GHOST_COLOR_HOVER : GHOST_COLOR_IDLE);
-          ui.setHint(
-            hover
-              ? '✅ Click to route and plug in the power cables!'
-              : '🔌 Click the glowing modular sockets on the PSU to connect all 3 cables!'
-          );
-        },
-        onInstall: () => installCurrent(),
-      });
       refreshHUD();
+      installCurrent();
       return;
     }
 
@@ -329,38 +316,16 @@ export function createController({
         parentGroup: part.group,
       });
     } else if (step.custom === 'cables') {
-      // Pre-reset all cable draw ranges, plugs, and combs BEFORE adding to scene (no 1-frame flash!)
-      for (const cable of part.group.userData.cables) {
-        cable.startPlug.visible = false;
-        cable.endPlug.visible = false;
-        cable.geos.forEach((geo) => geo.setDrawRange(0, 0));
-        cable.combs.forEach((c) => (c.mesh.visible = false));
-      }
-      scene.add(part.group);
-      for (const cable of part.group.userData.cables) {
-        cable.startPlug.visible = true;
-        cable.startPlug.scale.setScalar(0.001);
-        await tween(160, (k) => cable.startPlug.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
-        sfx.zip();
-        const total = cable.geos[0].index.count;
-        await tween(
-          900,
-          (k) => {
-            const count = Math.floor((total * k) / 6) * 6;
-            cable.geos.forEach((geo) => geo.setDrawRange(0, count));
-            cable.combs.forEach((c) => {
-              if (!c.mesh.visible && k >= c.u) c.mesh.visible = true;
-            });
-          },
-          ease.inOut
-        );
-        cable.endPlug.visible = true;
-        cable.endPlug.scale.setScalar(0.001);
-        await tween(180, (k) => cable.endPlug.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
-        sfx.click();
-        particles.snapFX(cable.end);
-        await wait(180);
-      }
+      await runInteractiveCables({
+        scene,
+        camera,
+        renderer,
+        cablesGroup: part.group,
+        audio,
+        particles,
+        ui,
+        flyCam,
+      });
     } else if (step.custom === 'power') {
       if (peripherals.externalCables) peripherals.externalCables.visible = true;
       await tween(150, (k) => (powerBtn.position.x = 3.072 - 0.018 * Math.sin(Math.PI * k)));

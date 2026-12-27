@@ -187,10 +187,12 @@ export function buildCables({ materials }) {
     });
 
     g.userData.cables.push({
+      name: def.name,
       geos,
       startPlug,
       endPlug,
       combs,
+      start: new THREE.Vector3(...def.startPlug.pos),
       end: new THREE.Vector3(...def.endPlug.pos),
     });
   });
