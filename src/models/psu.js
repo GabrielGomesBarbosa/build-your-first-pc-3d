@@ -37,6 +37,7 @@ export function buildPSU({ materials, createRGBMat, createRGBHalo, rotors }) {
 
   // High-resolution voltage-rail rating sticker
   const label = labelPlane(1.22, 0.54, createPSULabelTexture(), { roughness: 0.35, metalness: 0.1 });
+  label.name = 'psuLabel';
   label.position.set(0, 0.38, 0.453);
   g.add(label);
 

@@ -12,6 +12,7 @@ export function buildCPU({ materials }) {
     createLabelTexture(['CORE i7', '8C / 16T · 4.8 GHz'], { bg: '#c6ccd5', fg: '#2b313a', size: 84 }),
     { metalness: 0.7, roughness: 0.28 }
   );
+  label.name = 'cpuLabel';
   label.rotation.x = -Math.PI / 2;
   label.position.y = 0.0608;
   g.add(label);
@@ -94,6 +95,7 @@ export function buildCooler({ materials, createRGBMat, createRGBHalo, rotors }) 
     0.9,
     createLabelTexture(['ICE·TOWER', 'DUAL PIPE'], { bg: '#0f1217', fg: '#b5c3d6', w: 256, h: 512, size: 42 })
   );
+  top.name = 'coolerTopLabel';
   top.rotation.x = -Math.PI / 2;
   top.position.y = 1.366;
   g.add(top);

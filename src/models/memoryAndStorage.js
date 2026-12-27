@@ -15,6 +15,7 @@ function buildRAMStick({ materials, createRGBMat, offset }) {
     0.17,
     createLabelTexture(['DDR5 · 16 GB', '6000 MT/s · CL30'], { bg: '#161b22', fg: '#e5e7eb', w: 512, h: 128, size: 54, accent: '#00e5ff' })
   );
+  label.name = 'ramLabel';
   label.rotation.y = Math.PI / 2;
   label.position.set(0.0235, 0.22, 0);
   g.add(label);

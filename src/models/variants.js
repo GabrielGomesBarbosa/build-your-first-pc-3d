@@ -1,9 +1,25 @@
-import { box, cyl, instBoxes } from './primitives.js';
+import { createLabelTexture, createPSULabelTexture } from '../materials/textures.js';
+import { box, cyl, instBoxes, labelPlane } from './primitives.js';
 
 /**
- * Adds / toggles real 3D geometry attachments so each catalog variant looks
- * genuinely distinct (not just a recolor!).
+ * Adds / toggles real 3D geometry attachments and swaps printed labels so every
+ * catalog variant looks genuinely accurate (never showing the wrong model's text!).
  */
+const texCache = new Map();
+function getCachedTex(key, factory) {
+  if (!texCache.has(key)) texCache.set(key, factory());
+  return texCache.get(key);
+}
+
+function swapNamedLabel(group, name, cacheKey, factory) {
+  group.traverse((o) => {
+    if (o.isMesh && o.name === name && o.material) {
+      o.material.map = getCachedTex(cacheKey, factory);
+      o.material.needsUpdate = true;
+    }
+  });
+}
+
 function clearVariantExtras(group) {
   const existing = group.getObjectByName('__variantExtras');
   if (existing) group.remove(existing);
@@ -75,9 +91,45 @@ export function applyRealGeometryVariant(category, group, item) {
     return;
   }
 
+  // --- CPU: Core i7 vs Core i9 printed IHS label ---
+  if (category === 'cpu') {
+    const isI9 = item.id === 'cpu-core-i9';
+    swapNamedLabel(
+      group,
+      'cpuLabel',
+      isI9 ? 'cpu-i9' : 'cpu-i7',
+      () =>
+        createLabelTexture(
+          isI9 ? ['CORE i9', '16C / 24T · 5.6 GHz'] : ['CORE i7', '8C / 16T · 4.8 GHz'],
+          {
+            bg: isI9 ? '#dce3ee' : '#c6ccd5',
+            fg: isI9 ? '#0f172a' : '#2b313a',
+            size: 84,
+            accent: isI9 ? '#2563eb' : null,
+          }
+        )
+    );
+    return;
+  }
+
   // --- MOTHERBOARD: B760 ARCTIC ARMOR vs B760 PRO GAMING ---
   if (category === 'mb') {
     const isArctic = item.id === 'mb-arcade-arctic';
+    swapNamedLabel(
+      group,
+      'mbIoLabel',
+      isArctic ? 'mb-arctic' : 'mb-pro',
+      () =>
+        createLabelTexture(
+          isArctic ? ['ARCADE', 'B760 ARCTIC ARMOR'] : ['ARCADE', 'B760 PRO GAMING'],
+          {
+            bg: isArctic ? '#cbd5e1' : '#0f1218',
+            fg: isArctic ? '#0f172a' : '#dbe3f0',
+            size: 74,
+            accent: isArctic ? '#0284c7' : '#00e5ff',
+          }
+        )
+    );
     if (isArctic) {
       const ex = makeExtras(group);
       const armorMat = new THREE.MeshStandardMaterial({
@@ -98,8 +150,23 @@ export function applyRealGeometryVariant(category, group, item) {
       // Silver VRM armor cover cap
       ex.add(box(0.32, 0.03, 0.98, armorMat, -0.62, 0.26, -0.8, 0.012));
       ex.add(box(0.88, 0.03, 0.28, armorMat, 0.0, 0.26, -1.3, 0.012));
-      // White/silver I/O shroud overlay + cyan accent stripe
+      // White/silver I/O shroud overlay + cyan accent stripe + visible label on top
       ex.add(box(0.34, 0.35, 1.02, armorMat, -1.05, 0.21, -0.8, 0.025));
+      const arcticLabel = labelPlane(
+        0.9,
+        0.26,
+        getCachedTex('mb-arctic', () =>
+          createLabelTexture(['ARCADE', 'B760 ARCTIC ARMOR'], {
+            bg: '#cbd5e1',
+            fg: '#0f172a',
+            size: 74,
+            accent: '#0284c7',
+          })
+        )
+      );
+      arcticLabel.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+      arcticLabel.position.set(-1.05, 0.388, -0.8);
+      ex.add(arcticLabel);
       ex.add(box(0.03, 0.025, 0.92, ledMat, -0.87, 0.36, -0.8));
       ex.add(box(0.65, 0.012, 0.04, darkTrim, -0.25, 0.092, 0.42));
     }
@@ -109,6 +176,22 @@ export function applyRealGeometryVariant(category, group, item) {
   // --- COOLER: Dual-Tower White PRO vs Single-Fan Dark ---
   if (category === 'cooler') {
     const isDual = item.id === 'cooler-icetower-white';
+    swapNamedLabel(
+      group,
+      'coolerTopLabel',
+      isDual ? 'cooler-dual' : 'cooler-single',
+      () =>
+        createLabelTexture(
+          isDual ? ['ICE·TOWER', 'DUAL PRO'] : ['ICE·TOWER', 'SINGLE FAN'],
+          {
+            bg: isDual ? '#e2e8f0' : '#0f1217',
+            fg: isDual ? '#0f172a' : '#b5c3d6',
+            w: 256,
+            h: 512,
+            size: 42,
+          }
+        )
+    );
     if (isDual) {
       const ex = makeExtras(group);
       const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf5, roughness: 0.35, metalness: 0.3 });
@@ -129,6 +212,22 @@ export function applyRealGeometryVariant(category, group, item) {
       // Accent cyan LED bar across both towers
       const ledMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.3 });
       ex.add(box(1.06, 0.016, 0.05, ledMat, -0.27, 1.372, 0));
+      const dualCapLabel = labelPlane(
+        0.38,
+        0.84,
+        getCachedTex('cooler-dual', () =>
+          createLabelTexture(['ICE·TOWER', 'DUAL PRO'], {
+            bg: '#e2e8f0',
+            fg: '#0f172a',
+            w: 256,
+            h: 512,
+            size: 42,
+          })
+        )
+      );
+      dualCapLabel.rotation.x = -Math.PI / 2;
+      dualCapLabel.position.set(0, 1.372, 0);
+      ex.add(dualCapLabel);
     }
     return;
   }
@@ -136,13 +235,44 @@ export function applyRealGeometryVariant(category, group, item) {
   // --- RAM: Winged White Tall Heatspreader vs Stealth Low-Profile ---
   if (category === 'ram') {
     const isWinged = item.id === 'ram-ddr5-arctic';
+    swapNamedLabel(
+      group,
+      'ramLabel',
+      isWinged ? 'ram-6400' : 'ram-6000',
+      () =>
+        createLabelTexture(
+          isWinged ? ['DDR5 · 16 GB', '6400 MT/s · CL32'] : ['DDR5 · 16 GB', '6000 MT/s · CL30'],
+          {
+            bg: isWinged ? '#e2e8f0' : '#161b22',
+            fg: isWinged ? '#0f172a' : '#e5e7eb',
+            w: 512,
+            h: 128,
+            size: 54,
+            accent: isWinged ? '#0284c7' : '#00e5ff',
+          }
+        )
+    );
     if (isWinged) {
       const ex = makeExtras(group);
       const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf5, roughness: 0.32, metalness: 0.45 });
+      const labelTex = getCachedTex('ram-6400', () =>
+        createLabelTexture(['DDR5 · 16 GB', '6400 MT/s · CL32'], {
+          bg: '#e2e8f0',
+          fg: '#0f172a',
+          w: 512,
+          h: 128,
+          size: 54,
+          accent: '#0284c7',
+        })
+      );
       [-0.13, 0.13].forEach((x) => {
         // Raised angular white heatspreader wings
         ex.add(box(0.056, 0.42, 1.29, whiteMat, x, 0.25, 0, 0.012));
         ex.add(box(0.06, 0.08, 0.92, whiteMat, x, 0.45, 0, 0.01));
+        const stickLabel = labelPlane(0.88, 0.19, labelTex);
+        stickLabel.rotation.y = Math.PI / 2;
+        stickLabel.position.set(x + 0.03, 0.24, 0);
+        ex.add(stickLabel);
       });
     }
     return;
@@ -159,6 +289,23 @@ export function applyRealGeometryVariant(category, group, item) {
         ex.add(box(0.62, 0.022, 0.022, hsMat, 0.02, 0.072, -0.072 + i * 0.048, 0.005));
       }
       ex.add(box(0.58, 0.008, 0.018, goldMat, 0.02, 0.066, 0.105));
+      const ssdBadge = labelPlane(
+        0.54,
+        0.13,
+        getCachedTex('ssd-gen5', () =>
+          createLabelTexture(['NVMe GEN5', '4 TB PRO'], {
+            bg: '#1c2330',
+            fg: '#f5d27a',
+            w: 512,
+            h: 128,
+            size: 54,
+            accent: '#dca83b',
+          })
+        )
+      );
+      ssdBadge.rotation.x = -Math.PI / 2;
+      ssdBadge.position.set(0.02, 0.085, 0);
+      ex.add(ssdBadge);
     }
     return;
   }
@@ -182,6 +329,23 @@ export function applyRealGeometryVariant(category, group, item) {
   // --- PSU: 1000W Platinum Titanium Shroud vs 750W Gold Black ---
   if (category === 'psu') {
     const isPlat = item.id === 'psu-1000p';
+    swapNamedLabel(
+      group,
+      'psuLabel',
+      isPlat ? 'psu-1000p' : 'psu-750g',
+      () =>
+        isPlat
+          ? createPSULabelTexture({
+              watts: '1000W',
+              model: 'SUPERNOVA 1000P',
+              badge: 'PLATINUM',
+              accent: '#94a3b8',
+              textAccent: '#e2e8f0',
+              amps12v: '83.3A',
+              certText: 'CE   FC   RoHS   80 PLUS PLATINUM CERTIFIED   FULLY MODULAR',
+            })
+          : createPSULabelTexture()
+    );
     if (isPlat) {
       const ex = makeExtras(group);
       const titMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.78 });

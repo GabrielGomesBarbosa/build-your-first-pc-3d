@@ -82,6 +82,7 @@ export function buildMotherboard({ materials, createRGBMat }) {
     0.26,
     createLabelTexture(['ARCADE', 'B760 PRO GAMING'], { bg: '#0f1218', fg: '#dbe3f0', size: 78, accent: '#00e5ff' })
   );
+  ioLabel.name = 'mbIoLabel';
   ioLabel.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
   ioLabel.position.set(-1.05, 0.372, -0.8);
   g.add(ioLabel);

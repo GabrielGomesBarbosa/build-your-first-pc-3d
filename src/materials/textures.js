@@ -696,34 +696,42 @@ export function createLabelTexture(lines, options = {}) {
 /**
  * Realistic multi-column PSU specification sticker texture.
  */
-export function createPSULabelTexture() {
+export function createPSULabelTexture({
+  watts = '750W',
+  model = 'SUPERNOVA 750G',
+  badge = 'GOLD',
+  accent = '#d9a93a',
+  textAccent = '#f5d27a',
+  amps12v = '62.5A',
+  certText = 'CE   FC   RoHS   80 PLUS GOLD CERTIFIED   FULLY MODULAR',
+} = {}) {
   const { canvas, ctx } = makeCanvas(1024, 460);
   ctx.fillStyle = '#12151a';
   ctx.fillRect(0, 0, 1024, 460);
 
-  // Gold accent border
-  ctx.strokeStyle = '#d9a93a';
+  // Accent border
+  ctx.strokeStyle = accent;
   ctx.lineWidth = 8;
   ctx.strokeRect(14, 14, 996, 432);
 
   // Left brand header
-  ctx.fillStyle = '#f5d27a';
+  ctx.fillStyle = textAccent;
   ctx.font = '800 92px system-ui, sans-serif';
-  ctx.fillText('750W', 46, 130);
+  ctx.fillText(watts, 46, 130);
 
   ctx.fillStyle = '#e5e7eb';
   ctx.font = '700 30px system-ui, sans-serif';
-  ctx.fillText('SUPERNOVA 750G', 48, 178);
+  ctx.fillText(model, 48, 178);
 
-  // 80+ Gold badge
-  ctx.fillStyle = '#d9a93a';
-  ctx.fillRect(830, 44, 150, 128);
+  // 80+ rating badge
+  ctx.fillStyle = accent;
+  ctx.fillRect(800, 44, 180, 128);
   ctx.fillStyle = '#111';
   ctx.font = '800 54px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('80+', 905, 102);
-  ctx.font = '700 30px system-ui, sans-serif';
-  ctx.fillText('GOLD', 905, 148);
+  ctx.fillText('80+', 890, 100);
+  ctx.font = '700 24px system-ui, sans-serif';
+  ctx.fillText(badge, 890, 146);
 
   // Voltage rail table
   ctx.textAlign = 'left';
@@ -732,23 +740,23 @@ export function createPSULabelTexture() {
   ctx.strokeRect(46, 224, 934, 146);
 
   const cols = ['DC OUTPUT', '+3.3V', '+5V', '+12V', '-12V', '+5VSB'];
-  const amps = ['MAX CURRENT', '20A', '20A', '62.5A', '0.3A', '3.0A'];
-  const watts = ['MAX POWER', '120W', '120W', '750W', '3.6W', '15W'];
+  const amps = ['MAX CURRENT', '20A', '20A', amps12v, '0.3A', '3.0A'];
+  const powers = ['MAX POWER', '120W', '120W', watts, '3.6W', '15W'];
   const xs = [64, 290, 420, 560, 720, 845];
 
   ctx.font = '700 22px monospace';
-  ctx.fillStyle = '#f5d27a';
+  ctx.fillStyle = textAccent;
   cols.forEach((t, i) => ctx.fillText(t, xs[i], 266));
 
   ctx.font = '500 22px monospace';
   ctx.fillStyle = '#cbd5e1';
   amps.forEach((t, i) => ctx.fillText(t, xs[i], 312));
-  watts.forEach((t, i) => ctx.fillText(t, xs[i], 352));
+  powers.forEach((t, i) => ctx.fillText(t, xs[i], 352));
 
   // Certification footer
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 22px system-ui, sans-serif';
-  ctx.fillText('CE   FC   RoHS   80 PLUS GOLD CERTIFIED   FULLY MODULAR', 48, 416);
+  ctx.fillText(certText, 48, 416);
 
   return toTexture(canvas, { srgb: true });
 }
