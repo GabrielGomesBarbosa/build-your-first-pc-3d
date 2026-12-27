@@ -343,10 +343,10 @@ export function applyRealGeometryVariant(category, group, item) {
       const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xe6ecf5, roughness: 0.3, metalness: 0.4 });
       const silverTrim = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.9 });
       const cyanLed = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 1.4 });
-      // Sculpted silver chamfer frame & expanded top armor bar
-      ex.add(box(2.74, 0.075, 0.16, silverTrim, 0, 1.07, 0.35, 0.02));
-      ex.add(box(0.9, 0.022, 0.05, cyanLed, -0.55, 1.11, 0.35));
-      ex.add(box(0.28, 1.06, 0.18, whiteTrim, 1.36, 0.525, 0.34, 0.02));
+      // Sculpted silver chamfer frame & expanded top armor bar (offset cleanly outside base shroud to avoid Z-fighting)
+      ex.add(box(2.63, 0.07, 0.165, silverTrim, -0.055, 1.085, 0.36, 0.02));
+      ex.add(box(0.9, 0.022, 0.05, cyanLed, -0.55, 1.131, 0.36));
+      ex.add(box(0.24, 1.13, 0.2, whiteTrim, 1.38, 0.555, 0.355, 0.02));
     }
     return;
   }
