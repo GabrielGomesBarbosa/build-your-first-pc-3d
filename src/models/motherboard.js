@@ -1,0 +1,128 @@
+import { box, cyl, labelPlane } from './primitives.js';
+import { createLabelTexture } from '../materials/textures.js';
+
+/**
+ * ATX Motherboard with high-detail procedural PBR PCB texture,
+ * brushed VRM heatsinks, I/O shroud, CPU socket, DIMM/PCIe/M.2 slots.
+ */
+export function buildMotherboard({ materials, createRGBMat }) {
+  const g = new THREE.Group();
+
+  // Main PCB slab with PBR trace/SMD/silkscreen texture on top face
+  const sideMat = materials.slot;
+  const boardMats = [sideMat, sideMat, materials.pcb, sideMat, sideMat, sideMat];
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.06, 3.05), boardMats);
+  board.castShadow = true;
+  board.receiveShadow = true;
+  g.add(board);
+
+  // Metal standoff screw heads
+  [
+    [-1.1, -1.4], [1.1, -1.4], [-1.1, 0.1], [1.1, 0.1],
+    [-1.1, 1.4], [1.1, 1.4], [0, -1.4], [0, 1.4], [0.35, -0.1],
+  ].forEach(([x, z]) => {
+    g.add(cyl(0.048, 0.008, materials.screwMetal, x, 0.034, z, 'y', 16));
+  });
+
+  // CPU Socket (LGA style)
+  const S = { x: 0.05, z: -0.75 };
+  g.add(box(0.6, 0.03, 0.6, materials.slot, S.x, 0.045, S.z));
+  g.add(box(0.46, 0.005, 0.46, new THREE.MeshStandardMaterial({ color: 0x99792e, metalness: 1, roughness: 0.42 }), S.x, 0.061, S.z));
+  g.add(
+    box(0.62, 0.022, 0.05, materials.steel, S.x, 0.072, S.z - 0.28),
+    box(0.62, 0.022, 0.05, materials.steel, S.x, 0.072, S.z + 0.28),
+    box(0.05, 0.022, 0.5, materials.steel, S.x - 0.29, 0.072, S.z)
+  );
+  g.add(cyl(0.013, 0.62, materials.steel, S.x + 0.34, 0.072, S.z, 'z', 8));
+  const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.005, 3), materials.gold);
+  tri.position.set(S.x - 0.25, 0.063, S.z + 0.25);
+  g.add(tri);
+
+  // VRM heatsinks (left & top) with brushed gunmetal fins
+  const vrmLeft = new THREE.Group();
+  vrmLeft.position.set(-0.62, 0.03, -0.8);
+  vrmLeft.add(box(0.26, 0.18, 0.95, materials.gun, 0, 0.09, 0, 0.02));
+  for (let i = 0; i < 9; i++) {
+    vrmLeft.add(box(0.27, 0.05, 0.035, materials.gun, 0, 0.2, -0.42 + i * 0.105));
+  }
+  vrmLeft.add(box(0.008, 0.022, 0.85, createRGBMat(0.1), 0.133, 0.12, 0));
+  g.add(vrmLeft);
+
+  const vrmTop = new THREE.Group();
+  vrmTop.position.set(0, 0.03, -1.3);
+  vrmTop.add(box(0.85, 0.18, 0.24, materials.gun, 0, 0.09, 0, 0.02));
+  for (let i = 0; i < 8; i++) {
+    vrmTop.add(box(0.035, 0.05, 0.25, materials.gun, -0.37 + i * 0.105, 0.2, 0));
+  }
+  g.add(vrmTop);
+
+  // VRM power chokes + solid capacitors
+  for (let i = 0; i < 8; i++) {
+    g.add(box(0.075, 0.055, 0.075, materials.gun, -0.32, 0.058, -1.15 + i * 0.1, 0.006));
+    g.add(cyl(0.026, 0.078, materials.alu, -0.43, 0.068, -1.15 + i * 0.1, 'y', 16));
+  }
+
+  // Rear I/O shroud & color-coded ports
+  g.add(box(0.32, 0.34, 1.0, materials.matte, -1.05, 0.2, -0.8, 0.03));
+  g.add(box(0.022, 0.022, 0.9, createRGBMat(0.3), -0.885, 0.33, -0.8));
+  const ioLabel = labelPlane(
+    0.9,
+    0.26,
+    createLabelTexture(['ARCADE', 'B760 PRO GAMING'], { bg: '#0f1218', fg: '#dbe3f0', size: 78, accent: '#00e5ff' })
+  );
+  ioLabel.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  ioLabel.position.set(-1.05, 0.372, -0.8);
+  g.add(ioLabel);
+
+  [
+    [0.09, 0.1, -1.15, 0x2563eb], [0.09, 0.1, -1.0, 0x2563eb],
+    [0.09, 0.25, -1.15, 0x111111], [0.09, 0.25, -1.0, 0x111111],
+    [0.09, 0.1, -0.7, 0xdc2626], [0.09, 0.25, -0.7, 0x111111],
+    [0.09, 0.1, -0.45, 0xf59e0b], [0.09, 0.25, -0.45, 0x22c55e],
+  ].forEach(([w, y, z, color]) => {
+    g.add(box(0.04, w * 0.5, w, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), -1.225, y, z));
+  });
+
+  // 4 DDR5 DIMM slots
+  [0.52, 0.65, 0.78, 0.91].forEach((x) => {
+    g.add(box(0.07, 0.09, 1.3, materials.slot, x, 0.075, -0.7));
+    g.add(
+      box(0.075, 0.11, 0.06, materials.slotLight, x, 0.085, -1.37),
+      box(0.075, 0.11, 0.06, materials.slotLight, x, 0.085, -0.03)
+    );
+  });
+
+  // Power & SATA connectors
+  g.add(box(0.12, 0.13, 0.5, materials.black, 1.12, 0.095, -0.55));
+  g.add(box(0.26, 0.13, 0.11, materials.black, -0.85, 0.095, -1.45));
+  for (let i = 0; i < 4; i++) {
+    g.add(box(0.1, 0.08, 0.09, materials.black, 1.15, 0.07, 0.3 + i * 0.13));
+  }
+  [-0.6, -0.2, 0.2].forEach((x) => g.add(box(0.25, 0.06, 0.05, materials.black, x, 0.06, 1.45)));
+
+  // Reinforced PCIe x16 + secondary slots
+  g.add(box(1.6, 0.09, 0.08, materials.steel, -0.2, 0.075, 0.05));
+  g.add(box(1.5, 0.008, 0.022, materials.matte, -0.2, 0.121, 0.05));
+  g.add(box(0.06, 0.1, 0.09, materials.slotLight, 0.63, 0.08, 0.05));
+  g.add(box(1.3, 0.08, 0.07, materials.slot, -0.35, 0.07, 0.95));
+  g.add(box(0.35, 0.08, 0.07, materials.slot, -0.85, 0.07, 0.6));
+
+  // M.2 NVMe slot + standoff
+  g.add(box(0.05, 0.05, 0.24, materials.black, -0.6, 0.055, 0.42));
+  g.add(cyl(0.025, 0.04, materials.gold, 0.26, 0.05, 0.42, 'y', 12));
+
+  // Chipset heatsink with glowing ring
+  g.add(box(0.56, 0.075, 0.52, materials.gun, 0.72, 0.068, 0.95, 0.02));
+  const logo = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.014, 10, 40), createRGBMat(0.6));
+  logo.rotation.x = -Math.PI / 2;
+  logo.position.set(0.72, 0.108, 0.95);
+  g.add(logo);
+
+  // CMOS coin battery
+  g.add(cyl(0.075, 0.022, materials.alu, 0.35, 0.042, 1.25, 'y', 32));
+  [
+    [0.3, 0.5], [-0.95, 1.2], [0.95, -1.4],
+  ].forEach(([x, z]) => g.add(box(0.14, 0.02, 0.14, materials.chip, x, 0.04, z)));
+
+  return g;
+}

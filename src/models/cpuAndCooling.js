@@ -1,0 +1,108 @@
+import { box, cyl, instBoxes, labelPlane, makeFan } from './primitives.js';
+import { createLabelTexture } from '../materials/textures.js';
+
+export function buildCPU({ materials }) {
+  const g = new THREE.Group();
+  g.add(box(0.42, 0.02, 0.42, materials.green, 0, 0.01, 0));
+  g.add(box(0.34, 0.04, 0.3, materials.alu, 0, 0.04, 0, 0.012));
+
+  const label = labelPlane(
+    0.26,
+    0.15,
+    createLabelTexture(['CORE i7', '8C / 16T · 4.8 GHz'], { bg: '#c6ccd5', fg: '#2b313a', size: 84 }),
+    { metalness: 0.7, roughness: 0.28 }
+  );
+  label.rotation.x = -Math.PI / 2;
+  label.position.y = 0.0608;
+  g.add(label);
+
+  // Corner orientation triangle
+  const tri = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.005, 3), materials.gold);
+  tri.position.set(-0.18, 0.021, 0.18);
+  g.add(tri);
+  for (let i = 0; i < 6; i++) {
+    g.add(box(0.02, 0.006, 0.01, materials.gold, -0.12 + i * 0.05, 0.022, -0.19));
+  }
+  return g;
+}
+
+export function buildPaste({ materials }) {
+  const g = new THREE.Group();
+  const geo = new THREE.SphereGeometry(0.072, 24, 16);
+  geo.scale(1, 0.36, 1);
+  const blob = new THREE.Mesh(geo, materials.paste);
+  blob.position.y = 0.012;
+  blob.castShadow = true;
+  g.add(blob);
+  return g;
+}
+
+export function buildSyringe({ materials }) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.045, 0.38, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.1 })
+  );
+  body.position.y = 0.27;
+  g.add(body);
+  g.add(cyl(0.04, 0.28, materials.paste, 0, 0.24, 0, 'y', 20));
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.008, 0.09, 16), new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));
+  tip.position.y = 0.045;
+  g.add(tip);
+
+  const white = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.45 });
+  const plunger = new THREE.Group();
+  plunger.position.y = 0.3;
+  plunger.add(
+    cyl(0.012, 0.4, white, 0, 0.2, 0, 'y', 8),
+    cyl(0.055, 0.015, white, 0, 0.4, 0, 'y', 24),
+    cyl(0.042, 0.02, materials.black, 0, -0.02, 0, 'y', 20)
+  );
+  g.add(plunger);
+  g.userData.plunger = plunger;
+  g.add(box(0.14, 0.015, 0.03, white, 0, 0.46, 0));
+  return g;
+}
+
+export function buildCooler({ materials, createRGBMat, createRGBHalo, rotors }) {
+  const g = new THREE.Group();
+  g.add(box(0.38, 0.05, 0.34, materials.copper, 0, 0.025, 0, 0.01));
+  g.add(box(0.44, 0.04, 0.38, materials.alu, 0, 0.07, 0, 0.01));
+  g.add(box(0.95, 0.025, 0.08, materials.steel, 0, 0.1, 0));
+  g.add(
+    cyl(0.025, 0.05, materials.screwMetal, 0.45, 0.1, 0, 'y', 12),
+    cyl(0.025, 0.05, materials.screwMetal, -0.45, 0.1, 0, 'y', 12)
+  );
+
+  // Dual rows of copper heat pipes with brushed aluminum caps
+  [-0.15, -0.05, 0.05, 0.15].forEach((z) =>
+    [-0.12, 0.12].forEach((x) => {
+      g.add(cyl(0.024, 1.32, materials.copper, x, 0.71, z, 'y', 16));
+      g.add(cyl(0.026, 0.02, materials.alu, x, 1.375, z, 'y', 16));
+    })
+  );
+
+  // Dense aluminum fin stack
+  const fins = [];
+  for (let y = 0.38; y <= 1.29; y += 0.03) fins.push([0, y, 0]);
+  g.add(instBoxes(0.46, 0.01, 1.0, materials.alu, fins));
+
+  // Brushed top cover plate
+  g.add(box(0.5, 0.05, 1.04, materials.matte, 0, 1.34, 0, 0.015));
+  const top = labelPlane(
+    0.42,
+    0.9,
+    createLabelTexture(['ICE·TOWER', 'DUAL PIPE'], { bg: '#0f1217', fg: '#b5c3d6', w: 256, h: 512, size: 42 })
+  );
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 1.366;
+  g.add(top);
+  g.add(box(0.04, 0.012, 0.9, createRGBMat(0.2), 0.22, 1.36, 0));
+
+  const fan = makeFan({ size: 0.95, offset: 0.4, materials, createRGBMat, createRGBHalo, rotors });
+  fan.rotation.y = Math.PI / 2;
+  fan.position.set(0.33, 0.86, 0);
+  g.add(fan);
+
+  return g;
+}

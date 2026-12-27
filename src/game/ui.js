@@ -1,0 +1,98 @@
+import { PARTS_INFO } from '../config/partsInfo.js';
+import { BUILD_STEPS } from '../config/steps.js';
+
+/**
+ * Manages HUD elements: info card, step list, progress bar, toast, and buttons.
+ */
+export function createUI() {
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    card: $('card'),
+    main: $('btnMain'),
+    hint: $('hint'),
+    toast: $('toast'),
+    list: $('stepList'),
+    prog: $('progress'),
+    progT: $('progressText'),
+    intro: $('intro'),
+    start: $('btnStart'),
+    sound: $('btnSound'),
+    view: $('btnView'),
+    cardToggle: $('btnCard'),
+    explode: $('btnExplode'),
+  };
+
+  let toastTimer = null;
+
+  function section(icon, title, body) {
+    return `<div class="card-section">
+      <div class="card-section-title">${icon} ${title}</div>
+      <div class="card-section-body">${body}</div>
+    </div>`;
+  }
+
+  function renderCard(id, { kicker = '', done = false } = {}) {
+    const info = PARTS_INFO[id];
+    el.card.innerHTML = `
+      <div class="card-header">
+        <div class="card-icon">${info.icon}</div>
+        <div style="min-width:0">
+          <div class="eyebrow">${kicker}</div>
+          <div class="card-title">${info.name}</div>
+        </div>
+        ${done ? '<span class="done-pill">✓ Done</span>' : ''}
+      </div>
+      <p class="card-summary">${info.one}</p>
+      ${section('💡', 'Think of it like…', info.like)}
+      ${section('⚙️', 'What it actually does', `<ul>${info.does.map((d) => `<li>${d}</li>`).join('')}</ul>`)}
+      ${section('🧩', id === 'case' ? 'Why it matters' : 'Why it goes in now', info.why)}
+      ${section('⭐', 'Good to know', info.tip)}
+    `;
+    el.card.classList.remove('hidden');
+    el.card.scrollTop = 0;
+  }
+
+  function renderList(stepIndex, state) {
+    el.list.innerHTML =
+      '<div class="eyebrow" style="margin-bottom:8px">Build steps</div>' +
+      BUILD_STEPS.map((step, i) => {
+        const done = i < stepIndex || (i === stepIndex && state === 'done') || state === 'explore';
+        const current = i === stepIndex && !done;
+        const rowClass = current ? 'current' : done ? 'done' : 'pending';
+        const badgeClass = done ? 'done' : current ? 'current' : '';
+        return `<div class="step-row ${rowClass}">
+          <span class="step-badge ${badgeClass}">${done ? '✓' : i + 1}</span>
+          <span class="step-label">${PARTS_INFO[step.id].icon} ${PARTS_INFO[step.id].name}</span>
+        </div>`;
+      }).join('');
+  }
+
+  function setProgress(stepIndex, state) {
+    const completed = stepIndex + (state === 'done' || state === 'explore' ? 1 : 0);
+    el.prog.style.width = `${(completed / BUILD_STEPS.length) * 100}%`;
+    el.progT.textContent =
+      state === 'explore'
+        ? 'Complete! Explore mode'
+        : `Step ${Math.min(Math.max(stepIndex + 1, 0), BUILD_STEPS.length)} of ${BUILD_STEPS.length}`;
+  }
+
+  function toast(message) {
+    el.toast.innerHTML = `<div class="panel toast-box pop">${message}</div>`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toast.innerHTML = '';
+    }, 2400);
+  }
+
+  function setMainButton(label, pulse = true) {
+    el.main.textContent = label;
+    el.main.classList.toggle('pulse', pulse);
+  }
+
+  function setHint(text) {
+    el.hint.textContent = text;
+  }
+
+  return { el, renderCard, renderList, setProgress, toast, setMainButton, setHint };
+}
