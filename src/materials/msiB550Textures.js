@@ -236,138 +236,14 @@ export function createMsiB550PcbTextures() {
 }
 
 /**
- * Stylized left VRM heatsink plate: matte dark anodized aluminum, outlined diagonal
- * geometric stripes matching the MSI B550 photo, and a sharp vector dragon crest.
+ * High-resolution left VRM heatsink plate loaded from the cropped MSI B550 reference photo.
  */
 export function createMsiLeftVrmTexture() {
-  const W = 512;
-  const H = 896;
-  const [c, g] = makeCanvas(W, H);
-
-  // Matte stealth charcoal anodized aluminum base
-  g.fillStyle = '#1b1d22';
-  g.fillRect(0, 0, W, H);
-  for (let y = 0; y < H; y += 2) {
-    const v = 24 + Math.floor(Math.random() * 10);
-    g.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
-    g.fillRect(0, y, W, 1);
-  }
-
-  // Subtle vertical brushed sheen
-  const sheen = g.createLinearGradient(0, 0, W, 0);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.03)');
-  sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
-  sheen.addColorStop(1, 'rgba(255,255,255,0.05)');
-  g.fillStyle = sheen;
-  g.fillRect(0, 0, W, H);
-
-  const drawDiag = (x, y, w, h, fill, stroke = null) => {
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + w, y + w * 0.62);
-    g.lineTo(x + w, y + w * 0.62 + h);
-    g.lineTo(x, y + h);
-    g.closePath();
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
-  };
-
-  // Top diagonal geometric bands (matching MSI B550 reference)
-  drawDiag(-20, 12, 310, 44, '#6b7280');
-  drawDiag(50, 74, 240, 20, '#9ca3af');
-  drawDiag(170, 10, 210, 32, null, '#8b95a5');
-  drawDiag(260, 10, 120, 12, '#cfd5de');
-
-  // Bottom diagonal geometric bands
-  drawDiag(-20, 700, 280, 42, '#6b7280');
-  drawDiag(75, 760, 270, 36, null, '#8b95a5');
-  drawDiag(-10, 795, 220, 26, '#9ca3af');
-  drawDiag(160, 835, 190, 14, '#cfd5de');
-
-  // Crisp vector-drawn dragon crest emblem in center (curled heraldic silhouette)
-  g.save();
-  g.translate(258, 438);
-  g.scale(1.18, 1.18);
-
-  const dragonBody = new Path2D(`
-    M -8,-112
-    C 26,-116 58,-102 74,-82
-    L 92,-96 L 84,-70
-    L 106,-62 L 76,-48
-    C 58,-52 44,-66 32,-62
-    C 14,-56 12,-34 22,-18
-    C 34,0 64,2 78,-14
-    L 70,10 C 52,26 24,26 6,12
-    C -12,0 -14,-18 -2,-30
-    C -16,-24 -28,-10 -32,12
-    C -36,42 -18,74 14,82
-    C 48,90 80,72 94,42
-    L 108,48 C 92,88 52,114 4,110
-    C -48,106 -92,64 -96,10
-    C -100,-42 -66,-90 -18,-108
-    Z
-  `);
-  g.fillStyle = '#c8d0dc';
-  g.fill(dragonBody);
-
-  // Sharp swept wing layered over upper back
-  const dragonWing = new Path2D(`
-    M -14,-44
-    C -48,-62 -76,-54 -96,-34
-    L -64,-34 L -94,-10 L -56,-14 L -82,16 L -44,6 L -60,34
-    C -34,16 -22,-8 -10,-26
-    Z
-  `);
-  g.fillStyle = '#dce3ed';
-  g.fill(dragonWing);
-
-  // Fierce horned dragon head crest facing upper-right
-  const dragonHead = new Path2D(`
-    M 14,-82
-    L 42,-112 L 32,-92 L 64,-120 L 52,-94
-    L 88,-96 L 68,-78 L 96,-72 L 64,-60
-    C 48,-58 34,-66 18,-74
-    Z
-  `);
-  g.fillStyle = '#e5ebf4';
-  g.fill(dragonHead);
-
-  // Outer dorsal spine spikes following the curled tail
-  const spikes = [
-    [-72, -62, -98, -76, -80, -44],
-    [-92, -26, -122, -32, -96, -8],
-    [-96, 14, -126, 18, -94, 34],
-    [-80, 56, -108, 72, -68, 72],
-    [-46, 90, -64, 118, -28, 102],
-    [0, 108, -4, 134, 18, 108],
-    [48, 98, 60, 122, 66, 90],
-  ];
-  g.fillStyle = '#c8d0dc';
-  spikes.forEach(([x0, y0, x1, y1, x2, y2]) => {
-    g.beginPath();
-    g.moveTo(x0, y0);
-    g.lineTo(x1, y1);
-    g.lineTo(x2, y2);
-    g.closePath();
-    g.fill();
-  });
-
-  // Lower jaw & forked tongue flourish
-  g.beginPath();
-  g.moveTo(56, -58);
-  g.lineTo(84, -44);
-  g.lineTo(62, -40);
-  g.closePath();
-  g.fill();
-
-  // Sharp negative-space eye cutout
-  g.fillStyle = '#1b1d22';
-  g.beginPath();
-  g.ellipse(54, -82, 5.5, 2.8, -0.35, 0, Math.PI * 2);
-  g.fill();
-  g.restore();
-
-  return toTex(c, { isColor: true });
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load('./assets/textures/msi_b550_vrm_left.png');
+  tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = 8;
+  return tex;
 }
 
 /**

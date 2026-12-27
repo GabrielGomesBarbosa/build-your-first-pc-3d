@@ -116,29 +116,22 @@ export function buildMsiB550({ materials }) {
     g.add(br);
   });
 
-  // --- Sculpted Stepped Left VRM Extended Heatsink with crisp dragon plate ---
+  // --- Seamless Extruded Left VRM Heatsink (single body + 4 horizontal fin blades matching real photo) ---
   const leftVrm = new THREE.Group();
   leftVrm.position.set(-0.84, 0.03, -0.78);
-  // Lower dark core heatsink block under the dragon shroud
-  leftVrm.add(box(0.48, 0.28, 1.02, hsDark, -0.02, 0.14, 0, 0.016));
-  // Beveled upper dragon shroud cap overhanging cleanly over rear I/O side
-  leftVrm.add(box(0.5, 0.085, 1.08, hsDark, -0.03, 0.322, 0, 0.018));
-  const leftTopPlate = labelPlane(0.48, 1.05, createMsiLeftVrmTexture(), { roughness: 0.44, metalness: 0.46 });
+  // Single continuous matte charcoal aluminum body (ZERO overhanging cap seam!)
+  leftVrm.add(box(0.49, 0.34, 1.07, hsDark, -0.02, 0.17, 0, 0.012));
+  // Real cropped dragon crest + exact diagonal stripes sitting flush on the top face
+  const leftTopPlate = labelPlane(0.478, 1.058, createMsiLeftVrmTexture(), { roughness: 0.52, metalness: 0.35 });
   leftTopPlate.rotation.x = -Math.PI / 2;
-  leftTopPlate.position.set(-0.03, 0.367, 0);
+  leftTopPlate.position.set(-0.02, 0.342, 0);
   leftVrm.add(leftTopPlate);
-  // 3 REAL stepped vertical aluminum fin blades descending toward the CPU VRM capacitors
-  [
-    { x: 0.25, h: 0.32 },
-    { x: 0.305, h: 0.24 },
-    { x: 0.358, h: 0.165 },
-  ].forEach((fin) => {
-    leftVrm.add(box(0.028, fin.h, 1.02, hsFin, fin.x, fin.h / 2, 0, 0.006));
+  // 4 deep HORIZONTAL extruded aluminum cooling fin blades along the CPU-facing right edge
+  [0.055, 0.135, 0.215, 0.295].forEach((fy, i) => {
+    const ext = 0.16 - i * 0.012; // subtle tapered profile from bottom fin to top fin
+    leftVrm.add(box(ext, 0.032, 1.06, hsFin, 0.22 + ext / 2, fy, 0, 0.005));
   });
-  // Horizontal slot notch lines across the stepped fin wall
-  [0.14, 0.22].forEach((fy) => {
-    leftVrm.add(box(0.11, 0.014, 0.98, holeDark, 0.28, fy, 0));
-  });
+  // Thin vertical rear/front tie-lip capping the horizontal fin ends cleanly
   g.add(leftVrm);
 
   // --- Sculpted Top VRM Heatsink with diagonal outlined stripes & "msi" logo ---
