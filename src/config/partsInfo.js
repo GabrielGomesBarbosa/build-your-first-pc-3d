@@ -133,6 +133,19 @@ export const PARTS_INFO = {
     why: "Cables go in <b>last</b> so they don't get in the way. Each plug has its own shape and a clip, so it only fits one way.",
     tip: 'Neatly hiding cables is called <b>cable management</b>. It looks clean and helps air flow.',
   },
+  panel: {
+    icon: '🪟',
+    name: 'Acrylic Side Panel',
+    one: 'The <b>side panel</b> closes the PC case while letting you see all of your hardware and RGB lighting inside.',
+    like: 'The glass door of a display cabinet—it keeps dust and fingers out while showing off what you built.',
+    does: [
+      'Keeps cool air flowing in a straight tunnel from front fans to rear exhaust (proper <b>airflow</b>)',
+      'Protects spinning fans and electronics from dust, pets, and accidental bumps',
+      'Four corner <b>thumbscrews</b> hold it tightly so you can remove it anytime for upgrades',
+    ],
+    why: 'Everything inside is installed and wired up, so now we close the case before turning it on!',
+    tip: 'Clean acrylic or tempered glass panels with a soft microfiber cloth so they stay crystal clear.',
+  },
   power: {
     icon: '⏻',
     name: 'Power On!',

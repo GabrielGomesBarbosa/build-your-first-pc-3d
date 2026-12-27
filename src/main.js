@@ -5,11 +5,12 @@ import { createScene } from './core/scene.js';
 import { updateTweens } from './core/tween.js';
 import { createMaterials } from './materials/materials.js';
 import { buildCables } from './models/cables.js';
-import { buildCase } from './models/case.js';
+import { buildCase, buildSidePanel } from './models/case.js';
 import { buildCooler, buildCPU, buildPaste, buildSyringe } from './models/cpuAndCooling.js';
 import { buildGPU } from './models/gpu.js';
 import { buildRAM, buildSSD } from './models/memoryAndStorage.js';
 import { buildMotherboard } from './models/motherboard.js';
+import { buildPeripherals } from './models/peripherals.js';
 import { buildPSU } from './models/psu.js';
 import { buildWorkbench } from './models/workbench.js';
 import { createController } from './game/controller.js';
@@ -28,8 +29,10 @@ const { materials, rgbMats, rgbHalos, createRGBMat, createRGBHalo } = createMate
 const rotors = [];
 const buildDeps = { materials, createRGBMat, createRGBHalo, rotors };
 
-// Environment & case (always visible)
+// Environment, peripherals & case (always visible)
 sceneCtx.scene.add(buildWorkbench(materials));
+const peripherals = buildPeripherals(buildDeps);
+sceneCtx.scene.add(peripherals.group);
 const { group: caseGroup, powerBtn, pbRing } = buildCase(buildDeps);
 sceneCtx.scene.add(caseGroup);
 
@@ -47,8 +50,9 @@ registerPart('cooler', buildCooler(buildDeps), toWorld(0.05, 0.12, -0.75), new V
 registerPart('ram', buildRAM(buildDeps), toWorld(0.78, 0.08, -0.7), new V3(0.7, 1.3, 0));
 registerPart('ssd', buildSSD(buildDeps), toWorld(-0.17, 0.08, 0.42), new V3(0, 1.0, 0.9));
 registerPart('gpu', buildGPU(buildDeps), new V3(-1.45, 0.25, MBP.z + 0.05), new V3(0, 1.1, 1.7));
-registerPart('psu', buildPSU(buildDeps), new V3(-2.0, 0, 2.05), new V3(0, 0.5, 1.3));
+registerPart('psu', buildPSU(buildDeps), new V3(-2.25, 0, 2.05), new V3(0, 0.5, 1.3));
 registerPart('cables', buildCables(buildDeps), new V3(0, 0, 0), new V3(0, 0, 0));
+registerPart('panel', buildSidePanel(buildDeps), new V3(0, 1.725, 0), new V3(0, 2.8, 0));
 const syringe = buildSyringe(buildDeps);
 
 // Game controller
@@ -60,6 +64,7 @@ const controller = createController({
   caseGroup,
   powerBtn,
   pbRing,
+  peripherals,
   parts,
   syringe,
   rotors,

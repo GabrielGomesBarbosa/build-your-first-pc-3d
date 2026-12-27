@@ -2,6 +2,7 @@ import { box, cyl, makeFan } from './primitives.js';
 
 /**
  * Mid-tower PC case laid on its side for comfortable building.
+ * Includes a real rear cutout for the PSU AC inlet/switch and a solid front I/O bezel.
  */
 export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
   const g = new THREE.Group();
@@ -17,29 +18,41 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
   // Case floor (motherboard tray)
   g.add(box(6.1, 0.08, 5.5, materials.caseFloor, 0, -0.04, 0));
 
-  // Cable routing grommets in the motherboard tray
+  // Cable routing grommets with dark recessed centers
   [
-    [-0.1, -1.6], [-0.1, -0.2], [-2.6, 1.3],
+    [-0.1, -1.6], [-0.1, -0.2], [-2.55, 1.25],
   ].forEach(([gx, gz]) => {
-    g.add(box(0.24, 0.015, 0.56, materials.rubberFoot, gx, 0.008, gz, 0.01));
+    g.add(box(0.28, 0.014, 0.62, materials.rubberFoot, gx, 0.007, gz, 0.015));
+    g.add(box(0.14, 0.016, 0.46, materials.matte, gx, 0.009, gz, 0.008));
   });
 
-  // Walls: rear (left), top-edge (back), front (right)
-  g.add(box(0.06, 1.7, 5.5, materials.caseM, -3.03, 0.85, 0));
-  // Rear I/O cutout + PCIe bracket slots
+  // --- Rear wall (x = -3.03) split around a REAL PSU cutout (z: 1.60..2.50, y: 0.00..0.75) ---
+  // Main rear section before the PSU cutout (z: -2.75 .. 1.60, len = 4.35, center = -0.575)
+  g.add(box(0.06, 1.7, 4.35, materials.caseM, -3.03, 0.85, -0.575));
+  // Header panel directly above the PSU cutout (z: 1.60 .. 2.50, y: 0.75 .. 1.70)
+  g.add(box(0.06, 0.95, 0.9, materials.caseM, -3.03, 1.225, 2.05));
+  // Narrow rear corner pillar after the PSU cutout (z: 2.50 .. 2.75)
+  g.add(box(0.06, 1.7, 0.25, materials.caseM, -3.03, 0.85, 2.625));
+  // Metal flange rim framing the PSU cutout
+  g.add(
+    box(0.078, 0.04, 0.94, materials.steel, -3.03, 0.75, 2.05),
+    box(0.078, 0.77, 0.04, materials.steel, -3.03, 0.375, 1.6),
+    box(0.078, 0.77, 0.04, materials.steel, -3.03, 0.375, 2.5)
+  );
+
+  // Rear I/O cutout + PCIe bracket slots + exhaust vent
   g.add(box(0.075, 0.42, 1.02, materials.matte, -3.025, 0.34, -1.775));
   for (let i = 0; i < 6; i++) {
     g.add(box(0.075, 0.96, 0.075, materials.steel, -3.025, 0.7, -0.9 + i * 0.22));
   }
-  // Rear perforated exhaust vent
   g.add(box(0.075, 0.78, 0.78, materials.vent, -3.025, 1.15, -1.65));
 
+  // Top-edge back wall (z = -2.78) and front intake wall (x = 3.03)
   g.add(box(6.1, 1.7, 0.06, materials.caseM, 0, 0.85, -2.78));
   g.add(box(0.06, 1.7, 5.5, materials.caseM, 3.03, 0.85, 0));
-  // Front mesh intake strip
   g.add(box(0.075, 1.5, 4.9, materials.vent, 3.04, 0.85, 0));
 
-  // Tempered glass front panel
+  // Tempered glass bottom-edge wall (front side when standing)
   const glassWall = box(6.1, 1.7, 0.03, materials.glass, 0, 0.85, 2.765);
   glassWall.castShadow = false;
   g.add(glassWall);
@@ -60,12 +73,20 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
     g.add(f);
   });
 
-  // Front-panel power button
+  // Solid brushed front-panel I/O bezel attached directly to the front-right top edge (ZERO floating!)
+  const ioBezel = new THREE.Group();
+  ioBezel.position.set(2.92, 1.71, 2.02);
+  ioBezel.add(box(0.32, 0.06, 1.32, materials.gun, 0, 0, 0, 0.015));
+  // Aluminum mounting lip connecting cleanly down into the front wall
+  ioBezel.add(box(0.1, 0.14, 1.32, materials.caseM, 0.11, -0.06, 0));
+  g.add(ioBezel);
+
+  // Power button firmly mounted on top of the front I/O bezel
   const powerBtn = new THREE.Group();
-  powerBtn.position.set(2.75, 1.73, 2.3);
-  powerBtn.add(cyl(0.125, 0.04, materials.gun, 0, 0, 0, 'y', 32));
+  powerBtn.position.set(2.92, 1.76, 2.38);
+  powerBtn.add(cyl(0.12, 0.042, materials.black, 0, 0, 0, 'y', 32));
   const pbRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.088, 0.013, 10, 48),
+    new THREE.TorusGeometry(0.085, 0.013, 10, 48),
     new THREE.MeshStandardMaterial({
       color: 0x111111,
       emissive: 0x00e5ff,
@@ -77,10 +98,59 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
   powerBtn.add(pbRing);
   g.add(powerBtn);
 
-  // Subtle front I/O USB ports beside power button
-  [1.92, 1.72].forEach((z) => {
-    g.add(box(0.08, 0.012, 0.14, materials.matte, 2.75, 1.73, z));
+  // Front I/O USB 3.0 & USB-C ports flush on the bezel
+  [
+    [1.96, 0.065, 0.16, 0x2563eb],
+    [1.72, 0.065, 0.16, 0x2563eb],
+    [1.52, 0.045, 0.09, 0x111318],
+  ].forEach(([z, w, d, color]) => {
+    g.add(box(w, 0.016, d, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), 2.92, 1.745, z));
   });
 
+  // Headphone/mic 3.5mm jack
+  g.add(cyl(0.028, 0.014, materials.alu, 2.92, 1.745, 2.16, 'y', 16));
+  g.add(cyl(0.018, 0.016, materials.matte, 2.92, 1.746, 2.16, 'y', 16));
+
   return { group: g, powerBtn, pbRing };
+}
+
+/**
+ * Removable clear acrylic/tempered-glass top side panel with tinted frame and corner thumbscrews.
+ */
+export function buildSidePanel({ materials }) {
+  const g = new THREE.Group();
+
+  // Clear tinted acrylic sheet
+  const sheetMat = new THREE.MeshPhysicalMaterial({
+    color: 0xaad4ff,
+    transparent: true,
+    opacity: 0.16,
+    roughness: 0.06,
+    metalness: 0.05,
+    reflectivity: 0.9,
+    depthWrite: false,
+  });
+  const sheet = new THREE.Mesh(new THREE.BoxGeometry(5.96, 0.032, 5.42), sheetMat);
+  sheet.castShadow = false;
+  sheet.receiveShadow = false;
+  g.add(sheet);
+
+  // Dark anodized border strips around the acrylic edge
+  const bMat = materials.matte;
+  g.add(
+    box(6.02, 0.042, 0.18, bMat, 0, 0, -2.65, 0.008),
+    box(6.02, 0.042, 0.18, bMat, 0, 0, 2.65, 0.008),
+    box(0.18, 0.042, 5.48, bMat, -2.93, 0, 0, 0.008),
+    box(0.18, 0.042, 5.48, bMat, 2.93, 0, 0, 0.008)
+  );
+
+  // 4 knurled corner thumbscrews
+  [
+    [-2.82, -2.52], [2.82, -2.52], [-2.82, 2.52], [2.82, 2.52],
+  ].forEach(([sx, sz]) => {
+    g.add(cyl(0.065, 0.06, materials.screwMetal, sx, 0.03, sz, 'y', 16));
+    g.add(cyl(0.04, 0.02, materials.gun, sx, 0.062, sz, 'y', 12));
+  });
+
+  return g;
 }

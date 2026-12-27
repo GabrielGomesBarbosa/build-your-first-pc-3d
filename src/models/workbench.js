@@ -7,13 +7,13 @@ import { box, cyl } from './primitives.js';
 export function buildWorkbench(materials) {
   const g = new THREE.Group();
 
-  // Warm wooden workbench surface
-  const desk = box(18, 0.18, 13, materials.deskWood, 0, -0.21, 0, 0.02);
+  // Warm wooden workbench surface (sized for PC case + peripherals)
+  const desk = box(22, 0.18, 13.5, materials.deskWood, 1.6, -0.21, -0.35, 0.02);
   desk.castShadow = false;
   desk.receiveShadow = true;
   g.add(desk);
 
-  // Green anti-static cutting mat sitting on the desk
+  // Green anti-static cutting mat sitting on the desk under the PC case
   const mat = box(8.8, 0.03, 6.7, materials.cuttingMat, 0, -0.105, 0, 0.01);
   mat.castShadow = false;
   mat.receiveShadow = true;

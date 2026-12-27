@@ -11,6 +11,7 @@ export function createUI() {
     card: $('card'),
     main: $('btnMain'),
     hint: $('hint'),
+    tray: $('partsTray'),
     toast: $('toast'),
     list: $('stepList'),
     prog: $('progress'),
@@ -90,9 +91,25 @@ export function createUI() {
     el.main.classList.toggle('pulse', pulse);
   }
 
+  function renderTray(stepIndex, selectedId, state, onSelect) {
+    el.tray.innerHTML = '';
+    BUILD_STEPS.forEach((step, i) => {
+      const done = i < stepIndex;
+      const isNext = i === stepIndex && !done;
+      const isSelected = selectedId === step.id && state === 'place';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `tray-item${done ? ' done' : ''}${isNext ? ' next' : ''}${isSelected ? ' selected' : ''}`;
+      btn.disabled = !isNext || state === 'installing';
+      btn.innerHTML = `<span class="tray-icon">${done ? '✓' : PARTS_INFO[step.id].icon}</span><span>${step.short || PARTS_INFO[step.id].name}</span>`;
+      btn.onclick = () => onSelect(step.id);
+      el.tray.appendChild(btn);
+    });
+  }
+
   function setHint(text) {
     el.hint.textContent = text;
   }
 
-  return { el, renderCard, renderList, setProgress, toast, setMainButton, setHint };
+  return { el, renderCard, renderList, renderTray, setProgress, toast, setMainButton, setHint };
 }

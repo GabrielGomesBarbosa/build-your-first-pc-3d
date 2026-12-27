@@ -47,11 +47,25 @@ export function buildPSU({ materials, createRGBMat, createRGBHalo, rotors }) {
     }
   }
 
-  // Rear AC socket + red switch
-  g.add(
-    box(0.014, 0.12, 0.07, new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 }), -0.756, 0.6, 0.25),
-    box(0.014, 0.14, 0.2, materials.black, -0.756, 0.35, 0.25)
-  );
+  // Rear exhaust honeycomb mesh + realistic 3-prong C14 AC inlet + red rocker switch
+  g.add(box(0.012, 0.52, 0.42, materials.vent, -0.754, 0.37, -0.18));
+
+  // Red I/O power rocker switch
+  const switchBezel = box(0.022, 0.14, 0.095, materials.black, -0.756, 0.53, 0.24, 0.006);
+  const switchRocker = box(0.028, 0.1, 0.068, new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }), -0.764, 0.53, 0.24, 0.006);
+  switchRocker.rotation.z = 0.14;
+  g.add(switchBezel, switchRocker);
+
+  // Recessed C14 AC inlet with 3 metal prongs
+  g.add(box(0.024, 0.16, 0.23, materials.black, -0.756, 0.29, 0.24, 0.008));
+  g.add(box(0.018, 0.115, 0.185, materials.matte, -0.762, 0.29, 0.24));
+  [
+    [0.32, 0.24],
+    [0.265, 0.195],
+    [0.265, 0.285],
+  ].forEach(([py, pz]) => {
+    g.add(box(0.022, 0.026, 0.014, materials.alu, -0.768, py, pz));
+  });
 
   return g;
 }

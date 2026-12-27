@@ -1,9 +1,13 @@
 import { PARTS_INFO } from '../config/partsInfo.js';
 import { BUILD_STEPS, OVERVIEW_CAM } from '../config/steps.js';
 import { ease, tween, wait } from '../core/tween.js';
+import { createSlotInteraction } from './slotInteraction.js';
 
 /**
- * Coordinates game state, part installation animations, raycasting, and explore/explode mode.
+ * Coordinates PC Building Simulator-style workflow:
+ * 1. Pick the next part from the bottom Parts Tray.
+ * 2. The camera smoothly frames the workspace and highlights the target slot on the PC.
+ * 3. Click the glowing slot directly in 3D to install the part.
  */
 export function createController({
   sceneCtx,
@@ -13,6 +17,7 @@ export function createController({
   caseGroup,
   powerBtn,
   pbRing,
+  peripherals,
   parts,
   syringe,
   rotors,
@@ -22,25 +27,35 @@ export function createController({
   const { scene, camera, renderer, glowA, glowB, flyCam } = sceneCtx;
   const { sfx } = audio;
   const V3 = THREE.Vector3;
+  const slotCtrl = createSlotInteraction({ camera, renderer });
 
-  let state = 'intro';
-  let stepIndex = -1;
-  let floatObj = null;
-  let floatBase = null;
-  let floatRot = null;
+  let state = 'intro'; // 'intro' | 'pick' | 'place' | 'installing' | 'explore'
+  let stepIndex = 0; // Index of next step to install
+  let selectedId = null;
   let ghost = null;
+  let slotHovered = false;
   let fanSpeed = 0;
   let rgbLevel = 0.08;
   let haloOpacity = 0.0;
   let highlight = null;
   let exploded = false;
 
+  const GHOST_COLOR_IDLE = new THREE.Color(0x00e5ff);
+  const GHOST_COLOR_HOVER = new THREE.Color(0x22c55e);
+
   const ghostMat = new THREE.MeshBasicMaterial({
     color: 0x00e5ff,
     transparent: true,
-    opacity: 0.25,
+    opacity: 0.28,
     depthWrite: false,
   });
+
+  // Glowing target pad aligned with flush PSU modular sockets
+  const cableTarget = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.44, 0.85),
+    ghostMat
+  );
+  cableTarget.position.set(-1.43, 0.35, 2.05);
 
   function makeGhost(group, targetPos) {
     const g = group.clone(true);
@@ -57,66 +72,125 @@ export function createController({
     return g;
   }
 
-  function beginStep(i) {
-    stepIndex = i;
-    state = 'await';
-    const step = BUILD_STEPS[i];
-    const part = parts[step.id];
+  function clearGhost() {
+    if (ghost) {
+      scene.remove(ghost);
+      ghost = null;
+    }
+    slotHovered = false;
+    ghostMat.color.copy(GHOST_COLOR_IDLE);
+  }
 
-    ui.renderCard(step.id, { kicker: `Step ${i + 1} of ${BUILD_STEPS.length}` });
-    ui.renderList(stepIndex, state);
-    ui.setProgress(stepIndex, state);
-    flyCam(...step.cam);
+  function refreshHUD() {
+    const uiState = state === 'explore' ? 'explore' : 'await';
+    ui.renderList(stepIndex, uiState);
+    ui.setProgress(stepIndex, state === 'explore' ? 'explore' : 'await');
+    if (state !== 'explore' && state !== 'intro') {
+      ui.renderTray(stepIndex, selectedId, state, selectPart);
+    }
+  }
 
-    ui.setHint(
-      step.custom === 'cables'
-        ? 'Press the button to route and plug in the power cables'
-        : step.custom === 'power'
-          ? 'Press the glowing power button on the case (or the button below)'
-          : '✨ Click the floating part, or press the button. The blue ghost shows where it goes.'
-    );
-    ui.setMainButton(`${step.action} ✨`);
+  function enterPickPhase() {
+    slotCtrl.clear();
+    clearGhost();
+    selectedId = null;
 
-    if (step.custom === 'cables') {
-      scene.add(part.group);
+    if (stepIndex >= BUILD_STEPS.length) {
+      enterExplore();
       return;
     }
-    if (step.custom === 'power') return;
 
-    floatObj = step.custom === 'paste' ? syringe : part.group;
-    floatBase = part.pos.clone().add(new V3(...step.spawn));
-    floatRot = new THREE.Euler(...step.rot);
-    floatObj.position.copy(floatBase);
-    floatObj.rotation.copy(floatRot);
-    floatObj.scale.setScalar(0.001);
-    scene.add(floatObj);
-    ghost = makeGhost(part.group, part.pos);
+    state = 'pick';
+    const nextStep = BUILD_STEPS[stepIndex];
+    ui.el.tray.classList.remove('hidden');
+    ui.el.main.classList.add('hidden');
+    ui.setHint(`🧰 Select ${PARTS_INFO[nextStep.id].icon} ${PARTS_INFO[nextStep.id].name} from the tray below to begin`);
+    refreshHUD();
+  }
+
+  function selectPart(id) {
+    if (state !== 'pick' && state !== 'place') return;
+    const step = BUILD_STEPS[stepIndex];
+    if (!step || id !== step.id) return;
+
+    selectedId = id;
+    state = 'place';
+    slotCtrl.clear();
+    clearGhost();
+
+    const part = parts[step.id];
+    ui.renderCard(step.id, { kicker: `Step ${stepIndex + 1} of ${BUILD_STEPS.length}` });
+    flyCam(...step.cam, 1000);
     sfx.whoosh();
-    tween(600, (k) => floatObj && floatObj.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
+
+    if (step.custom === 'power') {
+      ui.setHint('⏻ Click the glowing power button on the front-right edge of the case!');
+      slotCtrl.enable(powerBtn, {
+        onHover: (hover) => {
+          slotHovered = hover;
+          ui.setHint(
+            hover
+              ? '✅ Click to power on your PC!'
+              : '⏻ Click the glowing power button on the front-right edge of the case!'
+          );
+        },
+        onInstall: () => installCurrent(),
+      });
+      refreshHUD();
+      return;
+    }
+
+    if (step.custom === 'cables') {
+      ghost = cableTarget;
+      scene.add(ghost);
+      ui.setHint('🔌 Click the glowing modular sockets on the PSU to connect all 3 cables!');
+      slotCtrl.enable(ghost, {
+        onHover: (hover) => {
+          slotHovered = hover;
+          ghostMat.color.copy(hover ? GHOST_COLOR_HOVER : GHOST_COLOR_IDLE);
+          ui.setHint(
+            hover
+              ? '✅ Click to route and plug in the power cables!'
+              : '🔌 Click the glowing modular sockets on the PSU to connect all 3 cables!'
+          );
+        },
+        onInstall: () => installCurrent(),
+      });
+      refreshHUD();
+      return;
+    }
+
+    // Standard physical component: highlight exact target slot directly on the PC
+    ghost = makeGhost(part.group, part.pos);
+    ui.setHint(`📍 Click the glowing ${PARTS_INFO[step.id].name} slot on the PC to install it (drag anywhere else to rotate).`);
+    slotCtrl.enable(ghost, {
+      onHover: (hover) => {
+        slotHovered = hover;
+        ghostMat.color.copy(hover ? GHOST_COLOR_HOVER : GHOST_COLOR_IDLE);
+        ui.setHint(
+          hover
+            ? `✅ Click to install ${PARTS_INFO[step.id].name}!`
+            : `📍 Click the glowing ${PARTS_INFO[step.id].name} slot on the PC to install it.`
+        );
+      },
+      onInstall: () => installCurrent(),
+    });
+    refreshHUD();
   }
 
   async function flyIn(obj, target, lift) {
-    const p0 = obj.position.clone();
-    const q0 = obj.quaternion.clone();
-    const q1 = new THREE.Quaternion();
-    const above = target.clone().add(new V3(0, lift, 0));
+    const startPos = target.clone().add(new V3(0, Math.max(lift || 0.55, 0.55), 0));
+    obj.position.copy(startPos);
+    obj.rotation.set(0, 0, 0);
     obj.scale.setScalar(1);
+    scene.add(obj);
     sfx.whoosh();
-    await tween(
-      750,
-      (k) => {
-        obj.position.lerpVectors(p0, above, k);
-        obj.quaternion.slerpQuaternions(q0, q1, k);
-      },
-      ease.outCubic
-    );
-    await wait(120);
-    await tween(260, (k) => obj.position.lerpVectors(above, target, k), ease.inCubic);
+    await tween(420, (k) => obj.position.lerpVectors(startPos, target, k), ease.inCubic);
   }
 
   async function bounce(obj, target) {
     await tween(
-      200,
+      180,
       (k) => {
         obj.position.copy(target);
         obj.position.y -= 0.02 * Math.sin(Math.PI * k);
@@ -127,58 +201,55 @@ export function createController({
   }
 
   async function installCurrent() {
-    if (state !== 'await') return;
+    if (state !== 'place') return;
     state = 'installing';
-    ui.setMainButton('…', false);
+    slotCtrl.clear();
+    clearGhost();
     ui.setHint('');
 
     const step = BUILD_STEPS[stepIndex];
     const part = parts[step.id];
-    const activeFloat = floatObj;
-    floatObj = null;
-    if (ghost) {
-      scene.remove(ghost);
-      ghost = null;
-    }
 
     if (step.custom === 'paste') {
       const tipTarget = part.pos.clone().add(new V3(0, 0.05, 0));
-      await flyIn(activeFloat, tipTarget.clone().add(new V3(0, 0.08, 0)), 0.3);
-      await tween(200, (k) => (activeFloat.position.y = tipTarget.y + 0.08 - 0.06 * k));
+      syringe.position.copy(tipTarget.clone().add(new V3(0, 0.45, 0)));
+      syringe.rotation.set(0.18, 0, 0.32);
+      syringe.scale.setScalar(1);
+      scene.add(syringe);
+      await tween(320, (k) => {
+        syringe.position.y = tipTarget.y + 0.45 - 0.43 * k;
+      }, ease.outCubic);
       scene.add(part.group);
       part.group.position.copy(part.pos);
       part.group.scale.setScalar(0.001);
       sfx.squish();
-      const plunger = activeFloat.userData.plunger;
-      await tween(1000, (k) => {
+      const plunger = syringe.userData.plunger;
+      await tween(900, (k) => {
         part.group.scale.setScalar(Math.max(0.001, k));
         plunger.position.y = 0.3 - 0.12 * k;
-        activeFloat.position.y = tipTarget.y + 0.02 + 0.05 * k;
+        syringe.position.y = tipTarget.y + 0.02 + 0.05 * k;
       });
       particles.snapFX(part.pos);
       sfx.click();
-      await tween(
-        500,
-        (k) => {
-          activeFloat.position.y = tipTarget.y + 0.07 + k * 1.5;
-          activeFloat.scale.setScalar(Math.max(0.001, 1 - k));
-        },
-        ease.inCubic
-      );
-      scene.remove(activeFloat);
+      await tween(450, (k) => {
+        syringe.position.y = tipTarget.y + 0.07 + k * 1.4;
+        syringe.scale.setScalar(Math.max(0.001, 1 - k));
+      }, ease.inCubic);
+      scene.remove(syringe);
       plunger.position.y = 0.3;
     } else if (step.custom === 'ram') {
       const g = part.group;
-      await flyIn(g, part.pos.clone().add(new V3(0, 0.6, 0)), 0);
       g.position.copy(part.pos);
+      scene.add(g);
       for (const stick of g.userData.sticks) {
-        stick.position.y = 0.6;
-        await tween(260, (k) => (stick.position.y = 0.6 * (1 - k)), ease.inCubic);
+        stick.position.y = 0.65;
+        await tween(260, (k) => (stick.position.y = 0.65 * (1 - k)), ease.inCubic);
         sfx.click();
         particles.snapFX(part.pos.clone().add(new V3(stick.position.x, 0.45, 0)));
-        await wait(260);
+        await wait(240);
       }
     } else if (step.custom === 'cables') {
+      scene.add(part.group);
       for (const cable of part.group.userData.cables) {
         cable.startPlug.visible = true;
         cable.startPlug.scale.setScalar(0.001);
@@ -186,7 +257,7 @@ export function createController({
         sfx.zip();
         const total = cable.geos[0].index.count;
         await tween(
-          950,
+          900,
           (k) => {
             const count = Math.floor((total * k) / 6) * 6;
             cable.geos.forEach((geo) => geo.setDrawRange(0, count));
@@ -201,7 +272,7 @@ export function createController({
         await tween(180, (k) => cable.endPlug.scale.setScalar(Math.max(0.001, k)), ease.outCubic);
         sfx.click();
         particles.snapFX(cable.end);
-        await wait(200);
+        await wait(180);
       }
     } else if (step.custom === 'power') {
       await tween(150, (k) => (powerBtn.position.y = 1.73 - 0.02 * Math.sin(Math.PI * k)));
@@ -217,43 +288,52 @@ export function createController({
         },
         ease.inOut
       );
-      await wait(1700);
+      await wait(900);
       sfx.beep();
-      await wait(400);
+      peripherals.monLed.material.emissiveIntensity = 1.8;
+      peripherals.screenMat.emissiveIntensity = 0.96;
+      // Phase 1: BIOS POST checklist
+      await tween(1500, (k) => peripherals.screenCtrl.drawBios(k), ease.linear);
+      await wait(250);
+      // Phase 2: OS Loading screen with spinner & progress bar
+      await tween(2200, (k) => peripherals.screenCtrl.drawLoading(k), ease.inOut);
+      await wait(180);
+      // Phase 3: Desktop Hardware Monitor
+      peripherals.screenCtrl.drawDesktop();
       sfx.fanfare();
       particles.launchConfetti();
-      ui.toast("🎉 It's alive! You built a PC!");
+      ui.toast("🎉 It's alive! OS booted on your monitor!");
     } else {
-      await flyIn(activeFloat, part.pos, step.lift);
+      await flyIn(part.group, part.pos, step.lift);
       sfx.click();
       particles.snapFX(part.pos);
-      await bounce(activeFloat, part.pos);
+      await bounce(part.group, part.pos);
     }
 
     if (part) part.installed = true;
-    state = 'done';
     if (step.custom !== 'power') {
       sfx.chime();
       ui.toast(`✓ ${PARTS_INFO[step.id].name} installed!`);
     }
     ui.renderCard(step.id, { kicker: `Step ${stepIndex + 1} of ${BUILD_STEPS.length}`, done: true });
-    ui.renderList(stepIndex, state);
-    ui.setProgress(stepIndex, state);
 
-    const last = stepIndex === BUILD_STEPS.length - 1;
-    ui.setMainButton(last ? '🔍 Explore your PC' : `Next: ${PARTS_INFO[BUILD_STEPS[stepIndex + 1].id].name} ▸`);
-    ui.setHint(last ? '' : 'Read the card at your own pace, then go to the next part.');
+    stepIndex += 1;
+    enterPickPhase();
   }
 
   function enterExplore() {
     state = 'explore';
-    ui.renderList(stepIndex, state);
-    ui.setProgress(stepIndex, state);
+    slotCtrl.clear();
+    clearGhost();
+    ui.el.tray.classList.add('hidden');
+    ui.el.main.classList.remove('hidden');
     ui.el.explode.classList.remove('hidden');
     ui.setMainButton('↺ Build again', false);
-    ui.setHint('🔍 Click any part to read about it again. Try 💥 Explode to see how it all fits together!');
-    flyCam(...OVERVIEW_CAM);
+    ui.setHint('🔍 Click any part to inspect it again. Try 💥 Explode to see how it all fits together!');
+    flyCam(...OVERVIEW_CAM, 1200);
     ui.renderCard('case', { kicker: 'Explore mode' });
+    ui.renderList(stepIndex, state);
+    ui.setProgress(BUILD_STEPS.length, state);
   }
 
   function showPartInfo(id) {
@@ -267,13 +347,13 @@ export function createController({
   function start() {
     ui.el.intro.remove();
     audio.unlock();
-    beginStep(0);
+    stepIndex = 0;
+    ui.renderCard('case', { kicker: 'Ready to build' });
+    enterPickPhase();
   }
 
   function mainAction() {
     if (state === 'intro') return start();
-    if (state === 'await') return installCurrent();
-    if (state === 'done') return stepIndex < BUILD_STEPS.length - 1 ? beginStep(stepIndex + 1) : enterExplore();
     if (state === 'explore') return location.reload();
   }
 
@@ -290,7 +370,7 @@ export function createController({
     ui.el.explode.textContent = exploded ? '🧲 Assemble' : '💥 Explode';
   }
 
-  // Pointer & keyboard bindings
+  // Explore-mode part inspection
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let downAt = null;
@@ -301,39 +381,29 @@ export function createController({
     raycaster.setFromCamera(pointer, camera);
   }
 
-  function clickTargets() {
-    if (state === 'await') {
-      const step = BUILD_STEPS[stepIndex];
-      return step.custom === 'power' ? [powerBtn] : floatObj ? [floatObj] : [];
-    }
-    if (state === 'explore') {
-      return [
-        caseGroup,
-        ...Object.values(parts)
-          .filter((p) => p.installed && p.id !== 'cables')
-          .map((p) => p.group),
-      ];
-    }
-    return [];
+  function exploreTargets() {
+    return [
+      caseGroup,
+      ...Object.values(parts)
+        .filter((p) => p.installed && p.id !== 'cables')
+        .map((p) => p.group),
+    ];
   }
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     downAt = [e.clientX, e.clientY];
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (state !== 'await' && state !== 'explore') {
-      renderer.domElement.style.cursor = '';
-      return;
-    }
+    if (state !== 'explore') return;
     setPointer(e);
-    renderer.domElement.style.cursor = raycaster.intersectObjects(clickTargets(), true).length ? 'pointer' : '';
+    renderer.domElement.style.cursor = raycaster.intersectObjects(exploreTargets(), true).length ? 'pointer' : '';
   });
   renderer.domElement.addEventListener('pointerup', (e) => {
+    if (state !== 'explore') return;
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
     setPointer(e);
-    const hit = raycaster.intersectObjects(clickTargets(), true)[0];
+    const hit = raycaster.intersectObjects(exploreTargets(), true)[0];
     if (!hit) return;
-    if (state === 'await') return installCurrent();
     let node = hit.object;
     while (node && !node.userData.partId) node = node.parent;
     if (node) showPartInfo(node.userData.partId);
@@ -345,28 +415,24 @@ export function createController({
     const muted = audio.toggleMute();
     ui.el.sound.textContent = muted ? '🔇' : '🔊';
   };
-  ui.el.view.onclick = () =>
-    flyCam(...(state === 'explore' || stepIndex < 0 ? OVERVIEW_CAM : BUILD_STEPS[stepIndex].cam));
+  ui.el.view.onclick = () => {
+    const step = BUILD_STEPS[Math.min(stepIndex, BUILD_STEPS.length - 1)];
+    flyCam(...(state === 'place' && step ? step.cam : OVERVIEW_CAM));
+  };
   ui.el.cardToggle.onclick = () => ui.el.card.classList.toggle('hidden');
   ui.el.explode.onclick = toggleExplode;
 
-  addEventListener('keydown', (e) => {
-    if ((e.code === 'Space' || e.code === 'Enter') && e.target === document.body) {
-      e.preventDefault();
-      mainAction();
-    }
-  });
-
   function update(dt, time) {
-    if (floatObj && state === 'await') {
-      floatObj.position.copy(floatBase);
-      floatObj.position.y += Math.sin(time * 2) * 0.06;
-      floatObj.rotation.set(floatRot.x, floatRot.y + Math.sin(time * 0.8) * 0.3, floatRot.z);
-    }
+    ghostMat.opacity = slotHovered
+      ? 0.44 + 0.14 * Math.sin(time * 8)
+      : 0.14 + 0.2 * (0.5 + 0.5 * Math.sin(time * 4));
 
-    ghostMat.opacity = 0.12 + 0.2 * (0.5 + 0.5 * Math.sin(time * 4));
-    const awaitingPower = state === 'await' && BUILD_STEPS[stepIndex].custom === 'power';
-    pbRing.material.emissiveIntensity = awaitingPower ? 1.1 + Math.sin(time * 5) : rgbLevel > 0.5 ? 2.1 : 0.35;
+    const awaitingPower = state === 'place' && BUILD_STEPS[stepIndex]?.custom === 'power';
+    pbRing.material.emissiveIntensity = awaitingPower
+      ? (slotHovered ? 2.4 : 1.1 + Math.sin(time * 5))
+      : rgbLevel > 0.5
+        ? 2.1
+        : 0.35;
 
     rotors.forEach((r) => (r.rotation.z += fanSpeed * dt));
     rgbMats.forEach((m) => {
@@ -384,6 +450,6 @@ export function createController({
     if (highlight) highlight.update();
   }
 
-  ui.renderList(stepIndex, state);
+  ui.renderList(0, 'await');
   return { update };
 }
