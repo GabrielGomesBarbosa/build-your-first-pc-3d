@@ -28,12 +28,18 @@ export function buildMotherboard({ materials, createRGBMat }) {
   });
   g.add(backplate);
 
-  // Metal standoff screw heads
+  // Hollow metallic mounting holes (copper/tin ring + dark through-hole) ready for screws
+  const holeDarkMat = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.95, metalness: 0.1 });
   [
     [-1.1, -1.4], [1.1, -1.4], [-1.1, 0.1], [1.1, 0.1],
     [-1.1, 1.4], [1.1, 1.4], [0, -1.4], [0, 1.4], [0.35, -0.1],
   ].forEach(([x, z]) => {
-    g.add(cyl(0.048, 0.008, materials.screwMetal, x, 0.034, z, 'y', 16));
+    const pad = new THREE.Mesh(new THREE.RingGeometry(0.028, 0.056, 20), materials.screwMetal);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(x, 0.0315, z);
+    g.add(pad);
+    const hole = cyl(0.027, 0.062, holeDarkMat, x, 0.001, z, 'y', 16);
+    g.add(hole);
   });
 
   // CPU Socket (LGA style)

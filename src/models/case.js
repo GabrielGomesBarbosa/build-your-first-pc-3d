@@ -39,6 +39,15 @@ export function buildCase({ materials, createRGBMat, createRGBHalo, rotors }) {
     box(0.078, 0.77, 0.04, materials.steel, -3.03, 0.375, 1.6),
     box(0.078, 0.77, 0.04, materials.steel, -3.03, 0.375, 2.5)
   );
+  // 4 steel corner mounting ears with hollow screw holes aligned to SCREW_TARGETS.psu
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.95, metalness: 0.1 });
+  [
+    [0.1, 1.68], [0.62, 1.68], [0.1, 2.42], [0.62, 2.42],
+  ].forEach(([sy, sz]) => {
+    g.add(box(0.074, 0.13, 0.13, materials.steel, -3.03, sy, sz, 0.015));
+    const hole = cyl(0.026, 0.082, holeMat, -3.032, sy, sz, 'x', 16);
+    g.add(hole);
+  });
 
   // Rear I/O cutout + PCIe bracket slots + exhaust vent
   g.add(box(0.075, 0.42, 1.02, materials.matte, -3.025, 0.34, -1.775));
@@ -144,12 +153,16 @@ export function buildSidePanel({ materials }) {
     box(0.18, 0.042, 5.48, bMat, 2.93, 0, 0, 0.008)
   );
 
-  // 4 knurled corner thumbscrews
+  // 4 corner hollow mounting holes with thin steel washers (ready for thumbscrews!)
+  const pHoleMat = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.95, metalness: 0.1 });
   [
     [-2.82, -2.52], [2.82, -2.52], [-2.82, 2.52], [2.82, 2.52],
   ].forEach(([sx, sz]) => {
-    g.add(cyl(0.065, 0.06, materials.screwMetal, sx, 0.03, sz, 'y', 16));
-    g.add(cyl(0.04, 0.02, materials.gun, sx, 0.062, sz, 'y', 12));
+    const washer = new THREE.Mesh(new THREE.RingGeometry(0.032, 0.068, 20), materials.screwMetal);
+    washer.rotation.x = -Math.PI / 2;
+    washer.position.set(sx, 0.022, sz);
+    g.add(washer);
+    g.add(cyl(0.03, 0.044, pHoleMat, sx, 0.001, sz, 'y', 16));
   });
 
   return g;

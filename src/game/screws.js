@@ -59,31 +59,27 @@ export function buildScrewdriver() {
  */
 export const SCREW_TARGETS = {
   mb: [
-    { pos: toWorld(-1.1, 0.06, -1.4), normal: new V3(0, 1, 0), radius: 0.095 },
-    { pos: toWorld(1.1, 0.06, -1.4), normal: new V3(0, 1, 0), radius: 0.095 },
-    { pos: toWorld(-1.1, 0.06, 0.1), normal: new V3(0, 1, 0), radius: 0.095 },
-    { pos: toWorld(1.1, 0.06, 0.1), normal: new V3(0, 1, 0), radius: 0.095 },
-    { pos: toWorld(-1.1, 0.06, 1.4), normal: new V3(0, 1, 0), radius: 0.095 },
-    { pos: toWorld(1.1, 0.06, 1.4), normal: new V3(0, 1, 0), radius: 0.095 },
+    { pos: toWorld(-1.1, 0.032, -1.4), normal: new V3(0, 1, 0), radius: 0.095 },
+    { pos: toWorld(1.1, 0.032, -1.4), normal: new V3(0, 1, 0), radius: 0.095 },
+    { pos: toWorld(-1.1, 0.032, 0.1), normal: new V3(0, 1, 0), radius: 0.095 },
+    { pos: toWorld(1.1, 0.032, 0.1), normal: new V3(0, 1, 0), radius: 0.095 },
+    { pos: toWorld(-1.1, 0.032, 1.4), normal: new V3(0, 1, 0), radius: 0.095 },
+    { pos: toWorld(1.1, 0.032, 1.4), normal: new V3(0, 1, 0), radius: 0.095 },
   ],
   ssd: [
-    { pos: toWorld(0.22, 0.115, 0.42), normal: new V3(0, 1, 0), radius: 0.075 },
-  ],
-  gpu: [
-    { pos: new V3(-2.82, 1.38, MBP.z - 0.12), normal: new V3(0, 1, 0), radius: 0.085 },
-    { pos: new V3(-2.82, 1.38, MBP.z + 0.12), normal: new V3(0, 1, 0), radius: 0.085 },
+    { pos: toWorld(0.22, 0.096, 0.42), normal: new V3(0, 1, 0), radius: 0.075 },
   ],
   psu: [
-    { pos: new V3(-3.03, 0.1, 1.68), normal: new V3(-1, 0, 0), radius: 0.085 },
-    { pos: new V3(-3.03, 0.62, 1.68), normal: new V3(-1, 0, 0), radius: 0.085 },
-    { pos: new V3(-3.03, 0.1, 2.42), normal: new V3(-1, 0, 0), radius: 0.085 },
-    { pos: new V3(-3.03, 0.62, 2.42), normal: new V3(-1, 0, 0), radius: 0.085 },
+    { pos: new V3(-3.068, 0.1, 1.68), normal: new V3(-1, 0, 0), radius: 0.072 },
+    { pos: new V3(-3.068, 0.62, 1.68), normal: new V3(-1, 0, 0), radius: 0.072 },
+    { pos: new V3(-3.068, 0.1, 2.42), normal: new V3(-1, 0, 0), radius: 0.072 },
+    { pos: new V3(-3.068, 0.62, 2.42), normal: new V3(-1, 0, 0), radius: 0.072 },
   ],
   panel: [
-    { pos: new V3(-2.82, 1.795, -2.52), normal: new V3(0, 1, 0), radius: 0.12 },
-    { pos: new V3(2.82, 1.795, -2.52), normal: new V3(0, 1, 0), radius: 0.12 },
-    { pos: new V3(-2.82, 1.795, 2.52), normal: new V3(0, 1, 0), radius: 0.12 },
-    { pos: new V3(2.82, 1.795, 2.52), normal: new V3(0, 1, 0), radius: 0.12 },
+    { pos: new V3(-2.82, 1.748, -2.52), normal: new V3(0, 1, 0), radius: 0.115 },
+    { pos: new V3(2.82, 1.748, -2.52), normal: new V3(0, 1, 0), radius: 0.115 },
+    { pos: new V3(-2.82, 1.748, 2.52), normal: new V3(0, 1, 0), radius: 0.115 },
+    { pos: new V3(2.82, 1.748, 2.52), normal: new V3(0, 1, 0), radius: 0.115 },
   ],
 };
 
@@ -110,8 +106,11 @@ export function createScrewManager({ scene, camera, renderer, audio, particles, 
   let downAt = null;
   let onDone = null;
   let labelPrefix = 'Tighten screws';
-  let pulseGroup = new THREE.Group();
+  let currentParent = null;
+  const pulseGroup = new THREE.Group();
+  const installedGroup = new THREE.Group();
   scene.add(pulseGroup);
+  scene.add(installedGroup);
 
   function updatePointer(e) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -125,19 +124,19 @@ export function createScrewManager({ scene, camera, renderer, audio, particles, 
     group.position.copy(target.pos);
     group.quaternion.copy(quat);
 
-    // Raised metallic screw head
+    // Raised metallic screw head (starts lifted above hole, lowers flush on tighten)
     const head = new THREE.Mesh(
-      new THREE.CylinderGeometry(target.radius * 0.42, target.radius * 0.42, 0.032, 16),
+      new THREE.CylinderGeometry(target.radius * 0.44, target.radius * 0.44, 0.032, 16),
       headMat
     );
-    head.position.y = 0.04;
+    head.position.y = 0.056;
     group.add(head);
 
     // Phillips cross slot
     const crossA = new THREE.Mesh(new THREE.BoxGeometry(target.radius * 0.56, 0.008, target.radius * 0.14), slotMat);
     const crossB = new THREE.Mesh(new THREE.BoxGeometry(target.radius * 0.14, 0.008, target.radius * 0.56), slotMat);
-    crossA.position.y = 0.056;
-    crossB.position.y = 0.056;
+    crossA.position.y = 0.072;
+    crossB.position.y = 0.072;
     group.add(crossA, crossB);
 
     // Glowing halo beacon ring
@@ -150,13 +149,13 @@ export function createScrewManager({ scene, camera, renderer, audio, particles, 
     });
     const ring = new THREE.Mesh(new THREE.RingGeometry(target.radius * 0.65, target.radius * 1.05, 28), ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.025;
+    ring.position.y = 0.008;
     group.add(ring);
 
     // Generous invisible hitbox for comfortable clicking
     const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     const hitbox = new THREE.Mesh(new THREE.SphereGeometry(target.radius * 1.55, 10, 10), hitMat);
-    hitbox.position.y = 0.03;
+    hitbox.position.y = 0.035;
     group.add(hitbox);
 
     pulseGroup.add(group);
@@ -177,14 +176,35 @@ export function createScrewManager({ scene, camera, renderer, audio, particles, 
     }
   }
 
+  function persistScrew(item) {
+    // Remove only temporary ring + hitbox so the real screw head stays forever!
+    item.group.remove(item.ring);
+    item.group.remove(item.hitbox);
+    pulseGroup.remove(item.group);
+    if (currentParent) {
+      // Convert world transform into parentGroup local space so screws move with Explode!
+      currentParent.updateMatrixWorld(true);
+      currentParent.attach(item.group);
+    } else {
+      installedGroup.add(item.group);
+    }
+  }
+
   function cleanup() {
     active = false;
     busy = false;
     hoveredItem = null;
     renderer.domElement.style.cursor = '';
+    // Keep any already-tightened screws; remove only unfinished glowing targets
+    items.forEach((it) => {
+      if (!it.tightened && it.group.parent === pulseGroup) {
+        pulseGroup.remove(it.group);
+      }
+    });
     while (pulseGroup.children.length) pulseGroup.remove(pulseGroup.children[0]);
     items = [];
     driver.visible = false;
+    currentParent = null;
     onDone = null;
   }
 
@@ -200,27 +220,29 @@ export function createScrewManager({ scene, camera, renderer, audio, particles, 
     driver.quaternion.copy(quat);
     driver.visible = true;
 
-    const tipRest = item.target.pos.clone().addScaledVector(n, 0.055);
+    const tipRest = item.target.pos.clone().addScaledVector(n, 0.07);
     const tipStart = item.target.pos.clone().addScaledVector(n, 0.42);
-    const tipTight = item.target.pos.clone().addScaledVector(n, 0.015);
+    const tipTight = item.target.pos.clone().addScaledVector(n, 0.032);
 
     // Lower screwdriver onto screw head
     driver.position.copy(tipStart);
     await tween(170, (k) => driver.position.lerpVectors(tipStart, tipRest, k), ease.outCubic);
 
-    // Spin & tighten screw flush
+    // Spin & tighten screw flush (leaving shiny head cleanly visible above the hole!)
     sfx.screw();
     const baseHeadY = item.head.position.y;
+    const endHeadY = 0.017;
     await tween(340, (k) => {
       driver.position.lerpVectors(tipRest, tipTight, k);
       driver.rotateY(0.55);
-      item.head.position.y = baseHeadY - 0.035 * k;
+      item.head.position.y = baseHeadY + (endHeadY - baseHeadY) * k;
       item.crossA.position.y = item.head.position.y + 0.016;
       item.crossB.position.y = item.head.position.y + 0.016;
       item.crossA.rotation.y = k * Math.PI * 3;
       item.crossB.rotation.y = k * Math.PI * 3;
     }, ease.inOut);
 
+    persistScrew(item);
     particles.snapFX(item.target.pos);
 
     // Retract screwdriver
@@ -274,10 +296,11 @@ export function createScrewManager({ scene, camera, renderer, audio, particles, 
   /**
    * Starts an interactive screw-tightening phase and resolves when all screws are tightened.
    */
-  function runScrewStep(targets, { label = 'Tighten screws' } = {}) {
+  function runScrewStep(targets, { label = 'Tighten screws', parentGroup = null } = {}) {
     cleanup();
     if (!targets || !targets.length) return Promise.resolve();
     labelPrefix = label;
+    currentParent = parentGroup;
     items = targets.map(makeScrewVisual);
     active = true;
     updateHint();

@@ -307,8 +307,18 @@ export function createController({
       ui.setHint('📐 Inserting M.2 SSD at 20° angle and pressing flat...');
       await seatM2AtAngle(part.group, part.pos, audio);
       particles.snapFX(part.pos);
-      await screwCtrl.runScrewStep(SCREW_TARGETS.ssd, { label: 'Secure M.2 SSD' });
+      await screwCtrl.runScrewStep(SCREW_TARGETS.ssd, {
+        label: 'Secure M.2 SSD',
+        parentGroup: part.group,
+      });
     } else if (step.custom === 'cables') {
+      // Pre-reset all cable draw ranges, plugs, and combs BEFORE adding to scene (no 1-frame flash!)
+      for (const cable of part.group.userData.cables) {
+        cable.startPlug.visible = false;
+        cable.endPlug.visible = false;
+        cable.geos.forEach((geo) => geo.setDrawRange(0, 0));
+        cable.combs.forEach((c) => (c.mesh.visible = false));
+      }
       scene.add(part.group);
       for (const cable of part.group.userData.cables) {
         cable.startPlug.visible = true;
@@ -377,11 +387,14 @@ export function createController({
         }
         const screwLabels = {
           mb: 'Tighten motherboard standoffs',
-          gpu: 'Fasten GPU bracket screws',
           psu: 'Tighten rear PSU screws',
           panel: 'Fasten side panel thumbscrews',
         };
-        await screwCtrl.runScrewStep(SCREW_TARGETS[step.id], { label: screwLabels[step.id] });
+        const parentGroup = step.id === 'psu' ? caseGroup : part.group;
+        await screwCtrl.runScrewStep(SCREW_TARGETS[step.id], {
+          label: screwLabels[step.id],
+          parentGroup,
+        });
       }
     }
 
