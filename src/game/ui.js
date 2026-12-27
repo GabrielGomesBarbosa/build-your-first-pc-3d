@@ -68,19 +68,26 @@ export function createUI() {
     el.card.scrollTop = 0;
   }
 
-  function renderList(stepIndex, state) {
+  function renderList(stepIndex, state, { parts = null, onRowClick = null } = {}) {
     el.list.innerHTML =
       '<div class="eyebrow" style="margin-bottom:8px">Build steps</div>' +
       BUILD_STEPS.map((step, i) => {
-        const done = i < stepIndex || (i === stepIndex && state === 'done') || state === 'explore';
+        const isRemoved = state === 'explore' && parts && parts[step.id] && !parts[step.id].installed;
+        const done = !isRemoved && (i < stepIndex || (i === stepIndex && state === 'done') || state === 'explore');
         const current = i === stepIndex && !done;
-        const rowClass = current ? 'current' : done ? 'done' : 'pending';
-        const badgeClass = done ? 'done' : current ? 'current' : '';
-        return `<div class="step-row ${rowClass}">
-          <span class="step-badge ${badgeClass}">${done ? '✓' : i + 1}</span>
+        const rowClass = isRemoved ? 'removed' : current ? 'current' : done ? 'done' : 'pending';
+        const badgeClass = isRemoved ? 'removed' : done ? 'done' : current ? 'current' : '';
+        const clickable = state === 'explore' && onRowClick && step.id !== 'power';
+        return `<div class="step-row ${rowClass}${clickable ? ' clickable' : ''}" data-step-id="${step.id}">
+          <span class="step-badge ${badgeClass}">${isRemoved ? '!' : done ? '✓' : i + 1}</span>
           <span class="step-label">${PARTS_INFO[step.id].icon} ${PARTS_INFO[step.id].name}</span>
         </div>`;
       }).join('');
+    if (state === 'explore' && onRowClick) {
+      el.list.querySelectorAll('.step-row.clickable').forEach((row) => {
+        row.onclick = () => onRowClick(row.dataset.stepId);
+      });
+    }
   }
 
   function setProgress(stepIndex, state) {

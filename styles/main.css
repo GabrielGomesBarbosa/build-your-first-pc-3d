@@ -242,6 +242,25 @@ body {
   color: var(--accent);
 }
 
+.step-row.clickable {
+  cursor: pointer;
+}
+
+.step-row.clickable:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.step-row.removed {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.step-badge.removed {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
 .step-label {
   overflow: hidden;
   text-overflow: ellipsis;

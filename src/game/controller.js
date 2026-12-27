@@ -402,8 +402,81 @@ export function createController({
     ui.setHint('🔍 Click any part to inspect, swap models, or remove/reinstall it. Try 💥 Explode too!');
     flyCam(...OVERVIEW_CAM, 1200);
     showPartInfo('case');
-    ui.renderList(stepIndex, state);
+    ui.renderList(stepIndex, state, { parts, onRowClick: (id) => showPartInfo(id) });
     ui.setProgress(BUILD_STEPS.length, state);
+  }
+
+  function setCableVisible(cable, vis) {
+    if (!cable) return;
+    cable.meshes?.forEach((m) => { m.visible = vis; });
+    if (cable.startPlug) cable.startPlug.visible = vis;
+    if (cable.endPlug) cable.endPlug.visible = vis;
+    cable.combs?.forEach((c) => { c.mesh.visible = vis; });
+  }
+
+  function cutPower() {
+    tween(500, (k) => {
+      fanSpeed = 9.5 * (1 - k);
+      rgbLevel = 2.28 * (1 - k) + 0.08 * k;
+      haloOpacity = 0.34 * (1 - k);
+      glowA.intensity = glowB.intensity = 1.7 * (1 - k);
+    }, ease.outCubic);
+    peripherals.monLed.material.emissiveIntensity = 0.08;
+    peripherals.screenMat.emissiveIntensity = 0.05;
+    peripherals.screenCtrl.drawOff();
+  }
+
+  function syncPowerAndCables(changedId) {
+    const cables = parts.cables.group.userData.cables || [];
+    const mbOk = parts.mb?.installed;
+    const psuOk = parts.psu?.installed;
+    const cpuOk = parts.cpu?.installed;
+    const coolerOk = parts.cooler?.installed;
+    const ramOk = parts.ram?.installed;
+    const gpuOk = parts.gpu?.installed;
+    const ssdOk = parts.ssd?.installed;
+    const cablesOk = parts.cables?.installed;
+
+    // Never leave dangling cables floating in mid-air!
+    parts.cables.group.visible = !exploded && mbOk && psuOk && cablesOk;
+    if (cables[2]) setCableVisible(cables[2], Boolean(gpuOk && mbOk && psuOk && cablesOk));
+
+    // Power cut when any essential power/compute component is removed
+    if (!mbOk || !psuOk || !cpuOk || !coolerOk || !ramOk || !cablesOk) {
+      cutPower();
+      const label = PARTS_INFO[changedId]?.name || changedId;
+      ui.toast(`⚡ Power cut — ${label} removed!`);
+      return;
+    }
+
+    // No video signal when GPU is removed
+    if (!gpuOk) {
+      peripherals.monLed.material.emissiveIntensity = 0.9;
+      peripherals.screenMat.emissiveIntensity = 0.72;
+      peripherals.screenCtrl.drawError('NO SIGNAL', 'Graphics Card (GPU) removed');
+      ui.toast('🖥️ No signal — GPU removed!');
+      return;
+    }
+
+    // No boot device when NVMe SSD is removed
+    if (!ssdOk) {
+      peripherals.monLed.material.emissiveIntensity = 1.2;
+      peripherals.screenMat.emissiveIntensity = 0.78;
+      peripherals.screenCtrl.drawError('NO BOOT DEVICE', 'NVMe SSD removed — OS unavailable');
+      ui.toast('💾 No boot device — SSD removed!');
+      return;
+    }
+
+    // All hardware is back in place — reboot smoothly!
+    fanSpeed = 9.5;
+    rgbLevel = 2.28;
+    haloOpacity = 0.34;
+    glowA.intensity = glowB.intensity = 1.7;
+    peripherals.monLed.material.emissiveIntensity = 1.8;
+    peripherals.screenMat.emissiveIntensity = 0.96;
+    peripherals.screenCtrl.drawDesktop();
+    sfx.beep();
+    ui.toast('✅ All hardware installed — system back ONLINE!');
   }
 
   async function toggleRemovePart(id) {
@@ -417,7 +490,6 @@ export function createController({
       await tween(420, (k) => part.group.position.lerpVectors(from, to, k), ease.outCubic);
       part.group.visible = false;
       part.group.position.copy(part.pos);
-      ui.toast(`📤 ${PARTS_INFO[id].name} removed`);
     } else {
       part.group.visible = true;
       await flyIn(part.group, part.pos, 0.9);
@@ -425,8 +497,9 @@ export function createController({
       particles.snapFX(part.pos);
       await bounce(part.group, part.pos);
       part.installed = true;
-      ui.toast(`📥 ${PARTS_INFO[id].name} reinstalled!`);
     }
+    syncPowerAndCables(id);
+    ui.renderList(stepIndex, state, { parts, onRowClick: (rid) => showPartInfo(rid) });
     showPartInfo(id);
   }
 

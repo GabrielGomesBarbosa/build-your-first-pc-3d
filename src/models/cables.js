@@ -126,6 +126,7 @@ export function buildCables({ materials }) {
     const basePts = def.pts.map((p) => new THREE.Vector3(...p));
     const baseCurve = new THREE.CatmullRomCurve3(basePts);
     const geos = [];
+    const meshes = [];
 
     // Build parallel multi-strand sleeved wire bundle
     for (let i = 0; i < def.strands; i++) {
@@ -153,6 +154,7 @@ export function buildCables({ materials }) {
       const mesh = shadowify(new THREE.Mesh(geo, i % 2 === 0 ? strandMatA : strandMatB));
       g.add(mesh);
       geos.push(geo);
+      meshes.push(mesh);
     }
 
     // Molded connector plugs on BOTH ends (PSU + destination)
@@ -189,6 +191,7 @@ export function buildCables({ materials }) {
     g.userData.cables.push({
       name: def.name,
       geos,
+      meshes,
       startPlug,
       endPlug,
       combs,

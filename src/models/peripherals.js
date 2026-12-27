@@ -206,8 +206,35 @@ function createMonitorScreenController() {
     tex.needsUpdate = true;
   }
 
+  function drawError(title = 'NO SIGNAL', detail = 'Check hardware connections') {
+    ctx.fillStyle = '#07090e';
+    ctx.fillRect(0, 0, 1024, 576);
+
+    // Subtle warning border card
+    ctx.fillStyle = 'rgba(20, 24, 34, 0.96)';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 4;
+    ctx.fillRect(212, 178, 600, 220);
+    ctx.strokeRect(212, 178, 600, 220);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 52px monospace';
+    ctx.fillText(title, 512, 268);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '500 24px system-ui, sans-serif';
+    ctx.fillText(detail, 512, 330);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 18px monospace';
+    ctx.fillText('SYSTEM HALTED · REINSTALL MISSING PART', 512, 372);
+    ctx.textAlign = 'left';
+    tex.needsUpdate = true;
+  }
+
   drawOff();
-  return { texture: tex, drawOff, drawBios, drawLoading, drawDesktop };
+  return { texture: tex, drawOff, drawBios, drawLoading, drawDesktop, drawError };
 }
 
 /**
