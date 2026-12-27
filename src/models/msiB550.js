@@ -1,5 +1,6 @@
 import { box, cyl, labelPlane } from './primitives.js';
 import {
+  createMsiAm4SocketTexture,
   createMsiB550BackTexture,
   createMsiB550PcbTextures,
   createMsiChipsetTexture,
@@ -23,21 +24,19 @@ export function buildMsiB550({ materials }) {
   const pcbTopMat = new THREE.MeshStandardMaterial({
     map: pcbTex.map,
     bumpMap: pcbTex.bumpMap,
-    bumpScale: 0.008,
+    bumpScale: 0.009,
     roughnessMap: pcbTex.roughnessMap,
-    roughness: 0.65,
-    metalness: 0.14,
+    roughness: 0.82,
+    metalness: 0.08,
   });
   const pcbBackMat = new THREE.MeshStandardMaterial({
     map: backTex.map,
-    bumpMap: backTex.bumpMap,
-    bumpScale: 0.005,
-    roughness: 0.72,
-    metalness: 0.18,
+    roughness: 0.82,
+    metalness: 0.1,
   });
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.68, metalness: 0.12 });
-  const hsDark = new THREE.MeshStandardMaterial({ color: 0x1f2228, roughness: 0.34, metalness: 0.8 });
-  const hsFin = new THREE.MeshStandardMaterial({ color: 0x262a32, roughness: 0.3, metalness: 0.85 });
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.78, metalness: 0.08 });
+  const hsDark = new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.48, metalness: 0.56 });
+  const hsFin = new THREE.MeshStandardMaterial({ color: 0x252931, roughness: 0.42, metalness: 0.65 });
   const plasticBlack = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.56, metalness: 0.08 });
   const steelArmor = new THREE.MeshStandardMaterial({ color: 0xd0d7e2, roughness: 0.22, metalness: 0.94 });
   const holeDark = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.96, metalness: 0.1 });
@@ -81,15 +80,22 @@ export function buildMsiB550({ materials }) {
   });
   g.add(backplate);
 
-  // --- AMD AM4 PGA Socket + curved black retention brackets ---
+  // --- AMD AM4 PGA Socket with micro-hole grid texture + curved black retention brackets ---
   const S = { x: 0.04, z: -0.78 };
-  const sockMat = new THREE.MeshStandardMaterial({ color: 0x2f333a, roughness: 0.58, metalness: 0.25 });
-  g.add(box(0.46, 0.038, 0.48, sockMat, S.x, 0.048, S.z, 0.006));
-  // Recessed dark central square hole inside AM4 socket
-  g.add(box(0.14, 0.008, 0.14, holeDark, S.x, 0.065, S.z));
-  // Micro pin-hole grid texture strips framing central hole
-  g.add(box(0.36, 0.004, 0.06, materials.slot, S.x, 0.067, S.z - 0.13));
-  g.add(box(0.36, 0.004, 0.06, materials.slot, S.x, 0.067, S.z + 0.13));
+  const sockMat = new THREE.MeshStandardMaterial({ color: 0x2f333a, roughness: 0.62, metalness: 0.18 });
+  const sockTopMat = new THREE.MeshStandardMaterial({
+    map: createMsiAm4SocketTexture(),
+    roughness: 0.68,
+    metalness: 0.15,
+  });
+  const sockBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.038, 0.48),
+    [sockMat, sockMat, sockTopMat, sockMat, sockMat, sockMat]
+  );
+  sockBody.position.set(S.x, 0.048, S.z);
+  sockBody.castShadow = true;
+  sockBody.receiveShadow = true;
+  g.add(sockBody);
   // AM4 small side retention arm
   g.add(cyl(0.01, 0.48, nickelMat, S.x + 0.255, 0.056, S.z, 'z', 8));
   g.add(box(0.035, 0.014, 0.02, nickelMat, S.x + 0.24, 0.056, S.z + 0.24));
@@ -110,31 +116,44 @@ export function buildMsiB550({ materials }) {
     g.add(br);
   });
 
-  // --- Left VRM Extended Heatsink with MSI Dragon emblem ---
+  // --- Sculpted Stepped Left VRM Extended Heatsink with crisp dragon plate ---
   const leftVrm = new THREE.Group();
-  leftVrm.position.set(-0.78, 0.03, -0.78);
-  leftVrm.add(box(0.56, 0.36, 1.06, hsDark, 0, 0.18, 0, 0.02));
-  // Side cooling fins facing the CPU
-  for (let i = 0; i < 6; i++) {
-    leftVrm.add(box(0.022, 0.32, 1.02, hsFin, 0.295 - i * 0.02, 0.16, 0));
-  }
-  const leftTopPlate = labelPlane(0.54, 1.04, createMsiLeftVrmTexture(), { roughness: 0.34, metalness: 0.65 });
+  leftVrm.position.set(-0.84, 0.03, -0.78);
+  // Lower dark core heatsink block under the dragon shroud
+  leftVrm.add(box(0.48, 0.28, 1.02, hsDark, -0.02, 0.14, 0, 0.016));
+  // Beveled upper dragon shroud cap overhanging cleanly over rear I/O side
+  leftVrm.add(box(0.5, 0.085, 1.08, hsDark, -0.03, 0.322, 0, 0.018));
+  const leftTopPlate = labelPlane(0.48, 1.05, createMsiLeftVrmTexture(), { roughness: 0.44, metalness: 0.46 });
   leftTopPlate.rotation.x = -Math.PI / 2;
-  leftTopPlate.position.set(0, 0.362, 0);
+  leftTopPlate.position.set(-0.03, 0.367, 0);
   leftVrm.add(leftTopPlate);
+  // 3 REAL stepped vertical aluminum fin blades descending toward the CPU VRM capacitors
+  [
+    { x: 0.25, h: 0.32 },
+    { x: 0.305, h: 0.24 },
+    { x: 0.358, h: 0.165 },
+  ].forEach((fin) => {
+    leftVrm.add(box(0.028, fin.h, 1.02, hsFin, fin.x, fin.h / 2, 0, 0.006));
+  });
+  // Horizontal slot notch lines across the stepped fin wall
+  [0.14, 0.22].forEach((fy) => {
+    leftVrm.add(box(0.11, 0.014, 0.98, holeDark, 0.28, fy, 0));
+  });
   g.add(leftVrm);
 
-  // --- Top VRM Heatsink with diagonal stripes & "msi" logo ---
+  // --- Sculpted Top VRM Heatsink with diagonal outlined stripes & "msi" logo ---
   const topVrm = new THREE.Group();
   topVrm.position.set(0.0, 0.03, -1.36);
-  topVrm.add(box(0.92, 0.28, 0.28, hsDark, 0, 0.14, 0, 0.02));
-  // Stepped side cooling ribs facing the front
-  for (let i = 0; i < 5; i++) {
-    topVrm.add(box(0.9, 0.018, 0.025, hsFin, 0, 0.06 + i * 0.048, 0.15));
+  // Rear tall ridge + stepped front face toward CPU
+  topVrm.add(box(0.92, 0.26, 0.26, hsDark, 0, 0.13, -0.01, 0.018));
+  topVrm.add(box(0.9, 0.12, 0.06, hsFin, 0, 0.06, 0.135, 0.008));
+  // Horizontal stepped cooling grooves along the front face
+  for (let i = 0; i < 4; i++) {
+    topVrm.add(box(0.88, 0.016, 0.022, hsFin, 0, 0.12 + i * 0.036, 0.126));
   }
-  const topPlate = labelPlane(0.9, 0.26, createMsiTopVrmTexture(), { roughness: 0.34, metalness: 0.68 });
+  const topPlate = labelPlane(0.9, 0.24, createMsiTopVrmTexture(), { roughness: 0.44, metalness: 0.48 });
   topPlate.rotation.x = -Math.PI / 2;
-  topPlate.position.set(0, 0.282, 0);
+  topPlate.position.set(0, 0.263, -0.01);
   topVrm.add(topPlate);
   g.add(topVrm);
 
@@ -147,14 +166,32 @@ export function buildMsiB550({ materials }) {
     g.add(box(0.072, 0.056, 0.072, hsDark, cx, 0.058, -1.16, 0.006));
     g.add(cyl(0.022, 0.075, nickelMat, cx, 0.068, -1.06, 'y', 12));
   });
-  // Right-side capacitors next to DIMM slots
   for (let i = 0; i < 4; i++) {
     g.add(cyl(0.022, 0.075, nickelMat, 1.05, 0.068, -1.12 + i * 0.095, 'y', 12));
   }
 
-  // --- 8-pin CPU EPS header (top-left) & 24-pin ATX header (right) ---
-  g.add(box(0.24, 0.13, 0.12, plasticBlack, -0.66, 0.095, -1.44, 0.008));
-  g.add(box(0.12, 0.135, 0.56, plasticBlack, 1.12, 0.097, -0.48, 0.008));
+  // --- 8-pin CPU EPS header (with real 2×4 recessed pin cavities) ---
+  const cpuPwr = new THREE.Group();
+  cpuPwr.position.set(-0.66, 0.095, -1.44);
+  cpuPwr.add(box(0.24, 0.13, 0.12, plasticBlack, 0, 0, 0, 0.008));
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 4; col++) {
+      cpuPwr.add(box(0.036, 0.012, 0.034, holeDark, -0.075 + col * 0.05, 0.064, -0.024 + r * 0.048));
+    }
+  }
+  g.add(cpuPwr);
+
+  // --- 24-pin ATX header (with real 2×12 recessed pin cavities) ---
+  const atxPwr = new THREE.Group();
+  atxPwr.position.set(1.12, 0.097, -0.48);
+  atxPwr.add(box(0.12, 0.135, 0.56, plasticBlack, 0, 0, 0, 0.008));
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 12; col++) {
+      atxPwr.add(box(0.032, 0.012, 0.03, holeDark, -0.024 + r * 0.048, 0.066, -0.23 + col * 0.042));
+    }
+  }
+  g.add(atxPwr);
+
   // EZ Debug LED (4 tiny white indicator LEDs beside 24-pin ATX)
   const ledOffMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x334155, emissiveIntensity: 0.25 });
   for (let i = 0; i < 4; i++) {
@@ -300,7 +337,7 @@ export function buildMsiB550({ materials }) {
     g.add(cyl(0.016, 0.026, holeDark, ioX - 0.082, ay, audZ, 'x', 12));
   });
 
-  // --- Removable Articulated Dual Wi-Fi 6E Antennas ---
+  // --- Removable Articulated Dual Wi-Fi 6E Antennas (tapered blades + brass SMA hex nuts) ---
   const antennas = new THREE.Group();
   [
     [0.11, -0.055],
@@ -308,11 +345,23 @@ export function buildMsiB550({ materials }) {
   ].forEach(([wy, dz]) => {
     const ant = new THREE.Group();
     ant.position.set(ioX - 0.12, wy, wifiZ);
-    ant.add(cyl(0.024, 0.06, goldCapMat, 0, 0, 0, 'x', 10));
-    ant.add(cyl(0.022, 0.1, plasticBlack, -0.06, 0, 0, 'x', 10));
-    // Articulated vertical blade offset slightly in Z so both antennas read clearly
-    const blade = box(0.045, 0.92, 0.08, plasticBlack, -0.1, 0.44, dz, 0.012);
-    ant.add(blade);
+    // Gold hexagonal SMA nut
+    ant.add(cyl(0.03, 0.055, goldCapMat, 0.01, 0, 0, 'x', 6));
+    // Ribbed articulated hinge collar
+    ant.add(cyl(0.025, 0.095, plasticBlack, -0.055, 0, dz * 0.45, 'x', 12));
+    ant.add(cyl(0.029, 0.018, hsFin, -0.085, 0, dz * 0.7, 'x', 12));
+    // Tapered cylindrical-flat antenna blade with rounded cap
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.02, 0.24, 10), plasticBlack);
+    lower.position.set(-0.1, 0.12, dz);
+    ant.add(lower);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.032, 0.76, 8), plasticBlack);
+    upper.scale.set(0.65, 1, 1.35);
+    upper.position.set(-0.1, 0.6, dz);
+    ant.add(upper);
+    const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), plasticBlack);
+    tipCap.scale.set(0.65, 0.7, 1.3);
+    tipCap.position.set(-0.1, 0.98, dz);
+    ant.add(tipCap);
     antennas.add(ant);
   });
   antennas.visible = true;

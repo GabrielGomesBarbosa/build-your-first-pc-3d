@@ -118,28 +118,28 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.02;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
 
-    const key = new THREE.DirectionalLight(0xffffff, 1.9);
-    key.position.set(4, 7, 5);
+    const key = new THREE.DirectionalLight(0xffffff, 1.45);
+    key.position.set(5, 8, 4);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x9ec5ff, 1.1);
-    rim.position.set(-6, 4, -4);
+    const rim = new THREE.DirectionalLight(0xb8d0ff, 1.05);
+    rim.position.set(-6, 4.5, -3.5);
     scene.add(rim);
 
     const under = new THREE.DirectionalLight(0xe2e8f0, 0.85);
     under.position.set(0, -6, 2);
     scene.add(under);
 
-    scene.add(new THREE.AmbientLight(0xbcc8da, 0.6));
+    scene.add(new THREE.AmbientLight(0xc2cedd, 0.55));
 
     const { materials } = createMaterials();
     const mb = buildMsiB550({ materials });

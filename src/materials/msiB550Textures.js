@@ -236,113 +236,134 @@ export function createMsiB550PcbTextures() {
 }
 
 /**
- * Stylized left VRM heatsink plate: brushed dark aluminum, diagonal grey/silver bands,
- * and crisp white MSI-inspired dragon crest emblem matching Photo 1.
+ * Stylized left VRM heatsink plate: matte dark anodized aluminum, outlined diagonal
+ * geometric stripes matching the MSI B550 photo, and a sharp vector dragon crest.
  */
 export function createMsiLeftVrmTexture() {
   const W = 512;
   const H = 896;
   const [c, g] = makeCanvas(W, H);
 
-  // Brushed charcoal aluminum base
-  g.fillStyle = '#202329';
+  // Matte stealth charcoal anodized aluminum base
+  g.fillStyle = '#1b1d22';
   g.fillRect(0, 0, W, H);
   for (let y = 0; y < H; y += 2) {
-    const v = 28 + Math.floor(Math.random() * 14);
-    g.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    const v = 24 + Math.floor(Math.random() * 10);
+    g.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
     g.fillRect(0, y, W, 1);
   }
 
-  // Diagonal geometric grey/silver stripes at top and bottom (matches Photo 1!)
-  const drawDiag = (x, y, w, h, color) => {
-    g.fillStyle = color;
+  // Subtle vertical brushed sheen
+  const sheen = g.createLinearGradient(0, 0, W, 0);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.03)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0.05)');
+  g.fillStyle = sheen;
+  g.fillRect(0, 0, W, H);
+
+  const drawDiag = (x, y, w, h, fill, stroke = null) => {
     g.beginPath();
     g.moveTo(x, y);
-    g.lineTo(x + w, y + w * 0.72);
-    g.lineTo(x + w, y + w * 0.72 + h);
+    g.lineTo(x + w, y + w * 0.62);
+    g.lineTo(x + w, y + w * 0.62 + h);
     g.lineTo(x, y + h);
     g.closePath();
-    g.fill();
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
   };
-  drawDiag(0, 35, 360, 42, '#9ca3af');
-  drawDiag(40, 110, 260, 24, '#6b7280');
-  drawDiag(150, 30, 180, 16, '#cbd5e1');
 
-  drawDiag(0, 680, 300, 34, '#9ca3af');
-  drawDiag(80, 745, 290, 48, '#6b7280');
-  drawDiag(10, 815, 210, 22, '#cbd5e1');
+  // Top diagonal geometric bands (matching MSI B550 reference)
+  drawDiag(-20, 12, 310, 44, '#6b7280');
+  drawDiag(50, 74, 240, 20, '#9ca3af');
+  drawDiag(170, 10, 210, 32, null, '#8b95a5');
+  drawDiag(260, 10, 120, 12, '#cfd5de');
 
-  // Stylized curled white dragon emblem silhouette in center
+  // Bottom diagonal geometric bands
+  drawDiag(-20, 700, 280, 42, '#6b7280');
+  drawDiag(75, 760, 270, 36, null, '#8b95a5');
+  drawDiag(-10, 795, 220, 26, '#9ca3af');
+  drawDiag(160, 835, 190, 14, '#cfd5de');
+
+  // Crisp vector-drawn dragon crest emblem in center (curled heraldic silhouette)
   g.save();
-  g.translate(256, 445);
-  g.fillStyle = '#dce2ea';
-  g.strokeStyle = '#dce2ea';
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
+  g.translate(258, 438);
+  g.scale(1.18, 1.18);
 
-  // Outer curled body arc
-  g.beginPath();
-  g.arc(0, 12, 118, -Math.PI * 0.65, Math.PI * 1.18, false);
-  g.arc(8, 18, 86, Math.PI * 1.15, -Math.PI * 0.55, true);
-  g.closePath();
-  g.fill();
+  const dragonBody = new Path2D(`
+    M -8,-112
+    C 26,-116 58,-102 74,-82
+    L 92,-96 L 84,-70
+    L 106,-62 L 76,-48
+    C 58,-52 44,-66 32,-62
+    C 14,-56 12,-34 22,-18
+    C 34,0 64,2 78,-14
+    L 70,10 C 52,26 24,26 6,12
+    C -12,0 -14,-18 -2,-30
+    C -16,-24 -28,-10 -32,12
+    C -36,42 -18,74 14,82
+    C 48,90 80,72 94,42
+    L 108,48 C 92,88 52,114 4,110
+    C -48,106 -92,64 -96,10
+    C -100,-42 -66,-90 -18,-108
+    Z
+  `);
+  g.fillStyle = '#c8d0dc';
+  g.fill(dragonBody);
 
-  // Dragon head silhouette extending upper-right
-  g.beginPath();
-  g.moveTo(15, -96);
-  g.lineTo(92, -134);
-  g.lineTo(116, -112);
-  g.lineTo(86, -88);
-  g.lineTo(112, -74);
-  g.lineTo(74, -56);
-  g.lineTo(44, -68);
-  g.lineTo(28, -50);
-  g.closePath();
-  g.fill();
+  // Sharp swept wing layered over upper back
+  const dragonWing = new Path2D(`
+    M -14,-44
+    C -48,-62 -76,-54 -96,-34
+    L -64,-34 L -94,-10 L -56,-14 L -82,16 L -44,6 L -60,34
+    C -34,16 -22,-8 -10,-26
+    Z
+  `);
+  g.fillStyle = '#dce3ed';
+  g.fill(dragonWing);
 
-  // Inner dragon wing & spines
-  g.beginPath();
-  g.moveTo(-25, -40);
-  g.lineTo(52, -14);
-  g.lineTo(18, 22);
-  g.lineTo(68, 42);
-  g.lineTo(4, 72);
-  g.lineTo(-42, 40);
-  g.lineTo(-76, 12);
-  g.closePath();
-  g.fill();
+  // Fierce horned dragon head crest facing upper-right
+  const dragonHead = new Path2D(`
+    M 14,-82
+    L 42,-112 L 32,-92 L 64,-120 L 52,-94
+    L 88,-96 L 68,-78 L 96,-72 L 64,-60
+    C 48,-58 34,-66 18,-74
+    Z
+  `);
+  g.fillStyle = '#e5ebf4';
+  g.fill(dragonHead);
 
-  // Decorative spine spikes around arc
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI * 0.55 + i * 0.52;
-    const rx = Math.cos(a) * 116;
-    const ry = 12 + Math.sin(a) * 116;
-    const tx = Math.cos(a - 0.14) * 144;
-    const ty = 12 + Math.sin(a - 0.14) * 144;
-    const bx = Math.cos(a + 0.14) * 112;
-    const by = 12 + Math.sin(a + 0.14) * 112;
+  // Outer dorsal spine spikes following the curled tail
+  const spikes = [
+    [-72, -62, -98, -76, -80, -44],
+    [-92, -26, -122, -32, -96, -8],
+    [-96, 14, -126, 18, -94, 34],
+    [-80, 56, -108, 72, -68, 72],
+    [-46, 90, -64, 118, -28, 102],
+    [0, 108, -4, 134, 18, 108],
+    [48, 98, 60, 122, 66, 90],
+  ];
+  g.fillStyle = '#c8d0dc';
+  spikes.forEach(([x0, y0, x1, y1, x2, y2]) => {
     g.beginPath();
-    g.moveTo(rx, ry);
-    g.lineTo(tx, ty);
-    g.lineTo(bx, by);
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.lineTo(x2, y2);
     g.closePath();
     g.fill();
-  }
+  });
 
-  // Sharp tail flourish
+  // Lower jaw & forked tongue flourish
   g.beginPath();
-  g.moveTo(-98, -32);
-  g.lineTo(-142, -78);
-  g.lineTo(-104, -58);
-  g.lineTo(-82, -96);
-  g.lineTo(-76, -42);
+  g.moveTo(56, -58);
+  g.lineTo(84, -44);
+  g.lineTo(62, -40);
   g.closePath();
   g.fill();
 
-  // Cutout eye
-  g.fillStyle = '#202329';
+  // Sharp negative-space eye cutout
+  g.fillStyle = '#1b1d22';
   g.beginPath();
-  g.ellipse(76, -104, 7, 4, -0.35, 0, Math.PI * 2);
+  g.ellipse(54, -82, 5.5, 2.8, -0.35, 0, Math.PI * 2);
   g.fill();
   g.restore();
 
@@ -350,82 +371,132 @@ export function createMsiLeftVrmTexture() {
 }
 
 /**
- * Top VRM heatsink plate: dark brushed aluminum, diagonal stripes, italic "msi" logo.
+ * Top VRM heatsink plate: matte charcoal anodized aluminum, crisp diagonal outlined stripes, italic "msi".
  */
 export function createMsiTopVrmTexture() {
   const W = 768;
   const H = 256;
   const [c, g] = makeCanvas(W, H);
 
-  g.fillStyle = '#22262c';
+  g.fillStyle = '#1c1f25';
   g.fillRect(0, 0, W, H);
   for (let x = 0; x < W; x += 2) {
-    const v = 30 + Math.floor(Math.random() * 14);
-    g.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    const v = 25 + Math.floor(Math.random() * 10);
+    g.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
     g.fillRect(x, 0, 1, H);
   }
 
-  // Diagonal geometric grey/silver stripes
-  g.fillStyle = '#6b7280';
-  g.beginPath(); g.moveTo(0, 0); g.lineTo(250, 0); g.lineTo(390, H); g.lineTo(140, H); g.closePath(); g.fill();
-  g.fillStyle = '#20242a';
-  g.beginPath(); g.moveTo(100, 0); g.lineTo(170, 0); g.lineTo(310, H); g.lineTo(240, H); g.closePath(); g.fill();
-  g.fillStyle = '#9ca3af';
-  g.beginPath(); g.moveTo(260, 0); g.lineTo(300, 0); g.lineTo(440, H); g.lineTo(400, H); g.closePath(); g.fill();
+  // Diagonal geometric grey/silver stripes + hollow outline bar
+  g.fillStyle = '#5f6672';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(220, 0); g.lineTo(355, H); g.lineTo(135, H); g.closePath(); g.fill();
+  g.fillStyle = '#1c1f25';
+  g.beginPath(); g.moveTo(92, 0); g.lineTo(148, 0); g.lineTo(283, H); g.lineTo(227, H); g.closePath(); g.fill();
+  g.strokeStyle = '#9ca3af';
+  g.lineWidth = 4;
+  g.beginPath(); g.moveTo(240, 0); g.lineTo(300, 0); g.lineTo(435, H); g.lineTo(375, H); g.closePath(); g.stroke();
+  g.fillStyle = '#cbd5e1';
+  g.beginPath(); g.moveTo(318, 0); g.lineTo(334, 0); g.lineTo(469, H); g.lineTo(453, H); g.closePath(); g.fill();
 
   // Crisp italic "msi" emblem
   g.fillStyle = '#e5e7eb';
   g.font = 'italic 900 108px sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('msi', 575, H / 2 + 4);
+  g.fillText('msi', 588, H / 2 + 4);
 
   return toTex(c, { isColor: true });
 }
 
 /**
- * Square B550 chipset heatsink plate with diagonal stripes and "GAMING +" badge.
+ * Square B550 chipset heatsink plate with outlined diagonal stripes and "GAMING +" badge.
  */
 export function createMsiChipsetTexture() {
   const S = 512;
   const [c, g] = makeCanvas(S, S);
 
-  g.fillStyle = '#1e2127';
+  g.fillStyle = '#1b1d22';
   g.fillRect(0, 0, S, S);
   for (let y = 0; y < S; y += 2) {
-    const v = 26 + Math.floor(Math.random() * 14);
-    g.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    const v = 24 + Math.floor(Math.random() * 10);
+    g.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
     g.fillRect(0, y, S, 1);
   }
 
-  // Diagonal accent bars top & bottom
-  const diag = (x, y, w, h, color) => {
-    g.fillStyle = color;
+  const diag = (x, y, w, h, fill, stroke = null) => {
     g.beginPath();
     g.moveTo(x, y); g.lineTo(x + w, y + w); g.lineTo(x + w, y + w + h); g.lineTo(x, y + h);
-    g.closePath(); g.fill();
+    g.closePath();
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 4; g.stroke(); }
   };
-  diag(20, 0, 170, 36, '#9ca3af');
-  diag(120, 0, 120, 22, '#64748b');
-  diag(220, 360, 200, 36, '#9ca3af');
-  diag(120, 410, 160, 22, '#64748b');
+  diag(15, 0, 175, 34, '#6b7280');
+  diag(115, 0, 150, 26, null, '#9ca3af');
+  diag(225, 355, 200, 36, '#6b7280');
+  diag(110, 405, 180, 28, null, '#9ca3af');
+  diag(20, 430, 130, 18, '#cfd5de');
 
   // "GAMING" pill + bold "+" emblem matching Photo 1
   g.fillStyle = '#9ca3af';
-  g.fillRect(92, 228, 224, 56);
+  g.fillRect(88, 228, 228, 56);
   g.fillStyle = '#181a20';
   g.font = 'bold 38px sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('GAMING', 204, 258);
+  g.fillText('GAMING', 202, 258);
 
-  // Plus icon box
   g.fillStyle = '#9ca3af';
   g.fillRect(352, 198, 48, 116);
   g.fillRect(318, 232, 116, 48);
-  g.fillStyle = '#333942';
+  g.fillStyle = '#2d323a';
   g.fillRect(362, 208, 28, 96);
   g.fillRect(328, 242, 96, 28);
+
+  return toTex(c, { isColor: true });
+}
+
+/**
+ * Fine AMD AM4 PGA socket micro pin-hole grid texture (1331-pin aesthetic).
+ */
+export function createMsiAm4SocketTexture() {
+  const S = 512;
+  const [c, g] = makeCanvas(S, S);
+  g.fillStyle = '#2d3138';
+  g.fillRect(0, 0, S, S);
+
+  // Outer raised border line
+  g.strokeStyle = '#3f4550';
+  g.lineWidth = 10;
+  g.strokeRect(18, 18, S - 36, S - 36);
+
+  // Fine grid of dark PGA pin-holes
+  g.fillStyle = '#0c0e12';
+  const step = 11;
+  for (let y = 46; y < S - 46; y += step) {
+    for (let x = 46; x < S - 46; x += step) {
+      // Leave central SMD cutout cavity blank
+      if (x > 186 && x < 326 && y > 186 && y < 326) continue;
+      g.fillRect(x, y, 5, 5);
+    }
+  }
+
+  // Central cavity recessed rim
+  g.fillStyle = '#181b20';
+  g.fillRect(190, 190, 132, 132);
+  g.fillStyle = '#07080a';
+  g.fillRect(204, 204, 104, 104);
+  // Subtle row of tiny SMD capacitors inside central cutout
+  g.fillStyle = '#9ca3af';
+  for (let i = 0; i < 4; i++) {
+    g.fillRect(216 + i * 22, 224, 14, 18);
+    g.fillRect(216 + i * 22, 266, 14, 18);
+  }
+
+  // Corner orientation arrow
+  g.fillStyle = '#d1d5db';
+  g.beginPath();
+  g.moveTo(30, S - 30); g.lineTo(54, S - 30); g.lineTo(30, S - 54);
+  g.closePath();
+  g.fill();
 
   return toTex(c, { isColor: true });
 }
