@@ -866,3 +866,128 @@ export function createGlowSpriteTexture() {
   ctx.fillRect(0, 0, 128, 128);
   return toTexture(canvas, { srgb: true });
 }
+
+/**
+ * Realistic segmented gold edge-connector fingers + keying notch + SMD capacitor row
+ * for the bottom strip of RAM modules (matches real DDR4/DDR5 reference photos).
+ */
+export function createRAMContactTexture() {
+  const w = 1024;
+  const h = 128;
+  const { canvas, ctx } = makeCanvas(w, h);
+
+  // Dark matte black PCB edge
+  ctx.fillStyle = '#0e1318';
+  ctx.fillRect(0, 0, w, h);
+
+  // Asymmetric keying notch position (around 54% width like DDR4/DDR5)
+  const notchX = Math.floor(w * 0.54);
+  const notchW = 28;
+
+  // Individual segmented gold contact fingers
+  const fingerW = 5.4;
+  const gap = 3.2;
+  for (let x = 22; x < w - 22; x += fingerW + gap) {
+    if (x > notchX - 6 && x < notchX + notchW + 2) continue;
+    const grad = ctx.createLinearGradient(0, h * 0.42, 0, h - 4);
+    grad.addColorStop(0, '#a37c2a');
+    grad.addColorStop(0.28, '#e8c468');
+    grad.addColorStop(0.75, '#cfa03c');
+    grad.addColorStop(1, '#8c6920');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, h * 0.42, fingerW, h * 0.54);
+  }
+
+  // Hollow dark notch cutout silhouette
+  ctx.fillStyle = '#030406';
+  ctx.fillRect(notchX, h * 0.36, notchW, h * 0.64);
+
+  // Tiny row of silver/ceramic SMD capacitors directly above the gold fingers
+  for (let x = 36; x < w - 36; x += 26) {
+    if (x > notchX - 18 && x < notchX + notchW + 18) continue;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(x, h * 0.14, 12, 10);
+    ctx.fillStyle = '#7c6548';
+    ctx.fillRect(x + 3, h * 0.14, 6, 10);
+  }
+
+  // Side alignment mounting holes
+  ctx.fillStyle = '#05070a';
+  ctx.beginPath();
+  ctx.arc(12, h * 0.68, 6, 0, Math.PI * 2);
+  ctx.arc(w - 12, h * 0.68, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  return toTexture(canvas, { srgb: true });
+}
+
+/**
+ * Clean white RAM spec sticker inspired by classic bare black DIMM modules
+ * (infinity emblem, spec text, QR code, barcode, CE & recycling marks).
+ */
+export function createBareRAMStickerTexture() {
+  const w = 512;
+  const h = 148;
+  const { canvas, ctx } = makeCanvas(w, h);
+
+  // White rounded label paper
+  ctx.fillStyle = '#eef2f6';
+  ctx.fillRect(0, 0, w, h);
+
+  // Left infinity emblem + brand
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.ellipse(54, 52, 16, 11, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(82, 52, 16, 11, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('INFINITY MEMORY', 68, 86);
+
+  // Center specs & serial number
+  ctx.textAlign = 'left';
+  ctx.font = '700 16px monospace';
+  ctx.fillText('DDR4-3200 8GB 1Rx8', 142, 46);
+  ctx.font = '600 15px monospace';
+  ctx.fillText('Z471C4P33816-1022', 142, 70);
+
+  // Barcode stripes
+  let bx = 142;
+  const pattern = [3, 2, 1, 3, 2, 4, 1, 2, 3, 1, 2, 3, 4, 1, 2, 2, 3, 1, 2, 3, 1, 4, 2, 1, 3, 2, 1, 2, 3, 2];
+  pattern.forEach((pw, i) => {
+    ctx.fillStyle = i % 2 === 0 ? '#0f172a' : '#eef2f6';
+    ctx.fillRect(bx, 82, pw * 2.1, 44);
+    bx += pw * 2.1;
+  });
+
+  // Mini QR matrix
+  const qx = 342;
+  const qy = 26;
+  ctx.fillStyle = '#0f172a';
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if ((r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3) || ((r * 7 + c * 13) % 3 === 0)) {
+        ctx.fillRect(qx + c * 5, qy + r * 5, 4, 4);
+      }
+    }
+  }
+
+  // CE mark
+  ctx.font = '700 38px sans-serif';
+  ctx.fillText('CE', 402, 78);
+  // Small crossed recycling box icon
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(462, 44, 28, 36);
+  ctx.beginPath();
+  ctx.moveTo(458, 40); ctx.lineTo(494, 84);
+  ctx.moveTo(494, 40); ctx.lineTo(458, 84);
+  ctx.stroke();
+
+  return toTexture(canvas, { srgb: true });
+}

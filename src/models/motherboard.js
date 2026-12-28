@@ -124,21 +124,37 @@ export function buildMotherboard({ materials, createRGBMat }) {
     g.add(box(0.04, w * 0.5, w, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }), -1.225, y, z));
   });
 
-  // 4 DDR5 DIMM slots with pivoted locking clips on both ends
+  // 4 Realistic Hollow DDR5 DIMM slots (recessed dark channel, keying notch bridge, sleek narrow latches)
   const ramClips = [];
-  [0.52, 0.65, 0.78, 0.91].forEach((x) => {
-    g.add(box(0.07, 0.09, 1.3, materials.slot, x, 0.075, -0.7));
+  const slotHoleMat = new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.96, metalness: 0.1 });
+  const dimmXs = [0.52, 0.65, 0.78, 0.91];
+  dimmXs.forEach((x) => {
+    // Sleek narrow slot outer walls framing a real recessed dark channel
+    g.add(box(0.016, 0.095, 1.32, materials.slot, x - 0.025, 0.078, -0.7));
+    g.add(box(0.016, 0.095, 1.32, materials.slot, x + 0.025, 0.078, -0.7));
+    g.add(box(0.066, 0.028, 1.32, materials.slot, x, 0.044, -0.7));
+    // Dark hollow recessed slot floor
+    g.add(box(0.034, 0.018, 1.26, slotHoleMat, x, 0.064, -0.7));
+    // Asymmetric keying divider bridge matching the RAM stick notch
+    g.add(box(0.036, 0.065, 0.028, materials.slot, x, 0.088, -0.65));
+
+    // Narrow chamfered pivoted retention latches on both ends
     const clipBack = new THREE.Group();
-    clipBack.position.set(x, 0.055, -1.36);
-    clipBack.add(box(0.075, 0.11, 0.06, materials.slotLight, 0, 0.045, -0.01));
+    clipBack.position.set(x, 0.055, -1.365);
+    clipBack.add(box(0.052, 0.11, 0.036, materials.slotLight, 0, 0.048, -0.008, 0.006));
+    clipBack.add(box(0.052, 0.02, 0.052, materials.slotLight, 0, 0.1, -0.016, 0.005));
     g.add(clipBack);
+
     const clipFront = new THREE.Group();
-    clipFront.position.set(x, 0.055, -0.04);
-    clipFront.add(box(0.075, 0.11, 0.06, materials.slotLight, 0, 0.045, 0.01));
+    clipFront.position.set(x, 0.055, -0.035);
+    clipFront.add(box(0.052, 0.11, 0.036, materials.slotLight, 0, 0.048, 0.008, 0.006));
+    clipFront.add(box(0.052, 0.02, 0.052, materials.slotLight, 0, 0.1, 0.016, 0.005));
     g.add(clipFront);
+
     ramClips.push({ mesh: clipBack, openRot: -0.58 }, { mesh: clipFront, openRot: 0.58 });
   });
   g.userData.ramClips = ramClips;
+  g.userData.dimmSlotXs = dimmXs;
 
   // Power & SATA connectors
   g.add(box(0.12, 0.13, 0.5, materials.black, 1.12, 0.095, -0.55));

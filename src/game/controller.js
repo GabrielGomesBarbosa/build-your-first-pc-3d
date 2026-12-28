@@ -1,9 +1,10 @@
 import { PARTS_INFO } from '../config/partsInfo.js';
-import { BUILD_STEPS, OVERVIEW_CAM } from '../config/steps.js';
+import { BUILD_STEPS, OVERVIEW_CAM, toWorld } from '../config/steps.js';
 import { ease, tween, wait } from '../core/tween.js';
 import { runInteractiveCables } from './cableConnect.js';
 import { seatM2AtAngle, toggleCpuLever, toggleRamClips, waitForLatchClick } from './latches.js';
 import { runPasteBrush } from './pasteBrush.js';
+import { runRamSlotInstaller } from './ramSlots.js';
 import { createScrewManager, SCREW_TARGETS } from './screws.js';
 import { createSlotInteraction } from './slotInteraction.js';
 
@@ -27,6 +28,7 @@ export function createController({
   rotors,
   rgbMats,
   rgbHalos,
+  makeRamStick,
   openPartPicker,
 }) {
   const { scene, camera, renderer, glowA, glowB, flyCam } = sceneCtx;
@@ -170,7 +172,7 @@ export function createController({
       return;
     }
 
-    if (step.custom === 'cables') {
+    if (step.custom === 'cables' || step.custom === 'ram') {
       refreshHUD();
       installCurrent();
       return;
@@ -272,9 +274,10 @@ export function createController({
       });
       await toggleCpuLever(parts.mb.group, false, audio);
     } else if (step.custom === 'ram') {
+      const dimmCenter = toWorld(0.715, 0.08, -0.7);
       const clipPositions = [
-        new V3(part.pos.x, part.pos.y + 0.08, part.pos.z - 0.67),
-        new V3(part.pos.x, part.pos.y + 0.08, part.pos.z + 0.67),
+        new V3(dimmCenter.x, dimmCenter.y + 0.08, dimmCenter.z - 0.67),
+        new V3(dimmCenter.x, dimmCenter.y + 0.08, dimmCenter.z + 0.67),
       ];
       await waitForLatchClick({
         scene,
@@ -282,28 +285,30 @@ export function createController({
         renderer,
         ui,
         positions: clipPositions,
-        radius: 0.15,
+        radius: 0.16,
         hint: '🔓 Click the glowing DIMM clips to open the RAM slots',
       });
       await toggleRamClips(parts.mb.group, true, audio);
-      const g = part.group;
-      g.position.copy(part.pos);
-      scene.add(g);
-      for (const stick of g.userData.sticks) {
-        stick.position.y = 0.65;
-        await tween(260, (k) => (stick.position.y = 0.65 * (1 - k)), ease.inCubic);
-        sfx.click();
-        particles.snapFX(part.pos.clone().add(new V3(stick.position.x, 0.45, 0)));
-        await wait(220);
-      }
+      await runRamSlotInstaller({
+        scene,
+        camera,
+        renderer,
+        ramGroup: part.group,
+        mbGroup: parts.mb.group,
+        makeStick: (off) => makeRamStick(off),
+        audio,
+        particles,
+        ui,
+      });
+      ui.el.main.onclick = mainAction;
       await waitForLatchClick({
         scene,
         camera,
         renderer,
         ui,
         positions: clipPositions,
-        radius: 0.15,
-        hint: '🔒 Click the glowing DIMM clips to lock the RAM sticks',
+        radius: 0.16,
+        hint: '🔒 Click the glowing DIMM clips to lock your RAM sticks',
       });
       await toggleRamClips(parts.mb.group, false, audio);
     } else if (step.id === 'ssd') {

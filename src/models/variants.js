@@ -291,49 +291,8 @@ export function applyRealGeometryVariant(category, group, item) {
     return;
   }
 
-  // --- RAM: Winged White Tall Heatspreader vs Stealth Low-Profile ---
+  // --- RAM: All 3 single-stick variants (Stealth, Winged White, INFINITY Bare Black) are built natively by buildRAMStick() ---
   if (category === 'ram') {
-    const isWinged = item.id === 'ram-ddr5-arctic';
-    swapNamedLabel(
-      group,
-      'ramLabel',
-      isWinged ? 'ram-6400' : 'ram-6000',
-      () =>
-        createLabelTexture(
-          isWinged ? ['DDR5 · 16 GB', '6400 MT/s · CL32'] : ['DDR5 · 16 GB', '6000 MT/s · CL30'],
-          {
-            bg: isWinged ? '#e2e8f0' : '#161b22',
-            fg: isWinged ? '#0f172a' : '#e5e7eb',
-            w: 512,
-            h: 128,
-            size: 54,
-            accent: isWinged ? '#0284c7' : '#00e5ff',
-          }
-        )
-    );
-    if (isWinged) {
-      const ex = makeExtras(group);
-      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf5, roughness: 0.32, metalness: 0.45 });
-      const labelTex = getCachedTex('ram-6400', () =>
-        createLabelTexture(['DDR5 · 16 GB', '6400 MT/s · CL32'], {
-          bg: '#e2e8f0',
-          fg: '#0f172a',
-          w: 512,
-          h: 128,
-          size: 54,
-          accent: '#0284c7',
-        })
-      );
-      [-0.13, 0.13].forEach((x) => {
-        // Raised angular white heatspreader wings
-        ex.add(box(0.056, 0.42, 1.29, whiteMat, x, 0.25, 0, 0.012));
-        ex.add(box(0.06, 0.08, 0.92, whiteMat, x, 0.45, 0, 0.01));
-        const stickLabel = labelPlane(0.88, 0.19, labelTex);
-        stickLabel.rotation.y = Math.PI / 2;
-        stickLabel.position.set(x + 0.03, 0.24, 0);
-        ex.add(stickLabel);
-      });
-    }
     return;
   }
 

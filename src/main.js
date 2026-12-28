@@ -8,7 +8,7 @@ import { buildCables } from './models/cables.js';
 import { buildCase, buildSidePanel } from './models/case.js';
 import { buildCooler, buildCPU, buildPaste, buildSyringe } from './models/cpuAndCooling.js';
 import { buildGPU } from './models/gpu.js';
-import { buildRAM, buildSSD } from './models/memoryAndStorage.js';
+import { buildRAM, buildRAMStick, buildSSD } from './models/memoryAndStorage.js';
 import { buildMotherboard } from './models/motherboard.js';
 import { buildMsiB550 } from './models/msiB550.js';
 import { buildPeripherals } from './models/peripherals.js';
@@ -60,7 +60,7 @@ registerPart('mb', mbContainer, MBP.clone(), new V3(0, 0, 0));
 registerPart('cpu', buildCPU(buildDeps), toWorld(0.05, 0.06, -0.75), new V3(0, 0.9, 0));
 registerPart('paste', buildPaste(buildDeps), toWorld(0.05, 0.12, -0.75), new V3(0, 1.35, 0));
 registerPart('cooler', buildCooler(buildDeps), toWorld(0.05, 0.12, -0.75), new V3(0, 2.2, 0));
-registerPart('ram', buildRAM(buildDeps), toWorld(0.78, 0.08, -0.7), new V3(0.7, 1.3, 0));
+registerPart('ram', buildRAM(buildDeps), new V3(0, 0, 0), new V3(0.7, 1.3, 0));
 registerPart('ssd', buildSSD(buildDeps), toWorld(-0.17, 0.08, 0.42), new V3(0, 1.0, 0.9));
 registerPart('gpu', buildGPU(buildDeps), new V3(-1.45, 0.25, MBP.z + 0.05), new V3(0, 1.1, 1.7));
 registerPart('psu', buildPSU(buildDeps), new V3(-2.25, 0, 2.05), new V3(0, 0.5, 1.3));
@@ -69,7 +69,7 @@ registerPart('panel', buildSidePanel(buildDeps), new V3(0, 1.725, 0), new V3(0, 
 const syringe = buildSyringe(buildDeps);
 
 // Track chosen model per category
-const chosenVariants = {};
+const chosenVariants = { ram: 'ram-ddr5-stealth' };
 
 const partPicker = createPartPicker({
   getPreviewSource: (category) => {
@@ -80,6 +80,9 @@ const partPicker = createPartPicker({
   getCustomPreview: (category, item) => {
     if (category === 'mb' && item.customModel === 'msi-b550') {
       return buildMsiB550(buildDeps);
+    }
+    if (category === 'ram') {
+      return buildRAMStick({ ...buildDeps, offset: 0, variantId: item.id });
     }
     return null;
   },
@@ -96,6 +99,7 @@ const partPicker = createPartPicker({
       }
       return;
     }
+    if (category === 'ram') return; // Each stick is built with chosenVariants.ram on install!
     const target = category === 'case' ? caseGroup : parts[category]?.group;
     applyVariantToPart(category, target, item);
     if (category === 'case') {
@@ -121,6 +125,7 @@ const controller = createController({
   rotors,
   rgbMats,
   rgbHalos,
+  makeRamStick: (offset = 0) => buildRAMStick({ ...buildDeps, offset, variantId: chosenVariants.ram || 'ram-ddr5-stealth' }),
   openPartPicker: (category, done) => partPicker.open(category, chosenVariants[category], done),
 });
 
